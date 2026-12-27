@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Practice Lab — Luyện SQL cho Data Engineer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">SQL</div>
+    <div>
+      <h1>SQL Practice Lab</h1>
+      <p>Luyện SQL cho Data Engineer · SQLite chạy ngay trong trình duyệt</p>
+    </div>
+  </div>
+  <div class="progress-box">
+    <div class="progress-label">
+      <span id="progressText">0 / 0 bài</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="exercises" role="tab">Bài tập</button>
+      <button class="tab" data-tab="lectures" role="tab">Bài giảng</button>
+      <button class="tab" data-tab="schema" role="tab">Lược đồ</button>
+      <button class="tab" data-tab="sandbox" role="tab">Sandbox</button>
+    </nav>
+
+    <div class="pane" id="pane-exercises">
+      <div id="exerciseList"></div>
+    </div>
+
+    <div class="pane hidden" id="pane-lectures">
+      <p class="pane-hint">Đọc lý thuyết kèm ví dụ chạy được, rồi luyện các bài tập liên quan.</p>
+      <div id="lectureList"></div>
+    </div>
+
+    <div class="pane hidden" id="pane-schema">
+      <p class="pane-hint">Nhấn vào từng bảng để xem cột và 5 dòng dữ liệu mẫu.</p>
+      <div id="schemaList"></div>
+    </div>
+
+    <div class="pane hidden" id="pane-sandbox">
+      <p class="pane-hint">Một vài truy vấn mẫu — nhấn để mở trong Sandbox.</p>
+      <div id="snippetList"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button id="resetProgressBtn" class="btn-ghost">Xoá tiến độ đã làm</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="loading" class="loading">Đang khởi tạo cơ sở dữ liệu…</div>
+
+    <!-- ===== Exercise view ===== -->
+    <section id="exerciseView" class="view hidden">
+      <div class="ex-head">
+        <div class="ex-badges" id="exBadges"></div>
+        <div class="ex-nav">
+          <button id="prevBtn" class="btn-icon" title="Bài trước">←</button>
+          <button id="nextBtn" class="btn-icon" title="Bài sau">→</button>
+        </div>
+      </div>
+
+      <h2 id="exTitle"></h2>
+      <div id="exDesc" class="ex-desc"></div>
+      <div id="exReading" class="ex-reading"></div>
+
+      <details class="expected" id="expectedDetails">
+        <summary>Kết quả mong đợi <span class="expected-meta" id="expectedMeta"></span></summary>
+        <div id="expectedTable" class="table-wrap"></div>
+      </details>
+
+      <div class="editor-card">
+        <div class="editor-bar">
+          <span class="editor-title">Truy vấn của bạn</span>
+          <span class="editor-hotkey">⌘/Ctrl + Enter để chạy</span>
+        </div>
+        <div class="editor-wrap">
+          <div class="gutter" id="gutter">1</div>
+          <div class="code-area">
+            <pre class="sql-highlight" id="editorHighlight" aria-hidden="true"></pre>
+            <textarea id="sqlEditor" class="sql-input" spellcheck="false" autocomplete="off"
+              autocapitalize="off" placeholder="-- Viết truy vấn SQL tại đây...
+-- Ví dụ: SELECT * FROM customers LIMIT 5;"></textarea>
+          </div>
+        </div>
+        <div class="editor-actions">
+          <button id="runBtn" class="btn-primary">▶ Chạy</button>
+          <button id="hintBtn" class="btn">💡 Gợi ý</button>
+          <button id="solutionBtn" class="btn">👁 Xem lời giải</button>
+          <button id="lessonBtn" class="btn">📖 Bài giảng</button>
+          <button id="clearBtn" class="btn">↺ Xoá editor</button>
+        </div>
+        <div id="hintBox" class="callout hidden"></div>
+        <div id="solutionBox" class="solution hidden">
+          <pre><code id="solutionCode"></code></pre>
+          <button id="useSolutionBtn" class="btn-light">Chèn vào editor</button>
+        </div>
+      </div>
+
+      <div id="resultBox" class="result-card hidden">
+        <div id="resultStatus" class="status"></div>
+        <div id="resultDiff" class="result-diff hidden"></div>
+        <div id="resultMeta" class="result-meta"></div>
+        <div id="resultTable" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ===== Lecture view ===== -->
+    <section id="lectureView" class="view hidden">
+      <div class="ex-head">
+        <div class="ex-badges" id="lectureBadges"></div>
+        <div class="ex-nav">
+          <button id="lectureBackBtn" class="btn-icon" title="Quay lại bài tập">←</button>
+        </div>
+      </div>
+      <h2 id="lectureTitle"></h2>
+      <p id="lectureSummary" class="lecture-summary"></p>
+      <nav id="lectureToc" class="lecture-toc"></nav>
+      <div id="lectureContent"></div>
+    </section>
+
+    <!-- ===== Sandbox view ===== -->
+    <section id="sandboxView" class="view hidden">
+      <div class="ex-head">
+        <div class="ex-badges">
+          <span class="chip level" data-level="2">Sandbox</span>
+          <span class="chip topic">Chạy tự do</span>
+        </div>
+      </div>
+      <h2>Sandbox — chạy SQL tự do</h2>
+      <div class="sandbox-desc">
+        <p>Dataset gồm 7 bảng: <code>customers</code>, <code>products</code>, <code>orders</code>, <code>order_items</code>, <code>payments</code>, <code>employees</code>, <code>user_events</code>. Xem chi tiết cột ở tab <b>Lược đồ</b>.</p>
+        <p>Mỗi lần chạy dùng một bản sao dữ liệu mới, nên bạn có thể thoải mái thử <code>CREATE TEMP TABLE</code>, <code>UPDATE</code>, <code>DELETE</code>… mà không sợ làm hỏng dữ liệu gốc. Có thể chạy nhiều câu lệnh cách nhau bởi <code>;</code> — kết quả của câu SELECT cuối cùng sẽ được hiển thị.</p>
+      </div>
+
+      <div class="editor-card">
+        <div class="editor-bar">
+          <span class="editor-title">SQL</span>
+          <span class="editor-hotkey">⌘/Ctrl + Enter để chạy</span>
+        </div>
+        <div class="editor-wrap">
+          <div class="gutter" id="sandboxGutter">1</div>
+          <div class="code-area">
+            <pre class="sql-highlight" id="sandboxHighlight" aria-hidden="true"></pre>
+            <textarea id="sandboxEditor" class="sql-input" spellcheck="false" autocomplete="off"
+              autocapitalize="off" placeholder="SELECT * FROM orders LIMIT 10;"></textarea>
+          </div>
+        </div>
+        <div class="editor-actions">
+          <button id="sandboxRunBtn" class="btn-primary">▶ Chạy</button>
+          <button id="sandboxClearBtn" class="btn">↺ Xoá editor</button>
+        </div>
+      </div>
+
+      <div id="sandboxResultBox" class="result-card hidden">
+        <div id="sandboxStatus" class="status"></div>
+        <div id="sandboxMeta" class="result-meta"></div>
+        <div id="sandboxTable" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="vendor/sql-wasm.js"></script>
+<script src="vendor/wasm-b64.js"></script>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
