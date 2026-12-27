@@ -1,5 +1,7 @@
 # SQL Practice Lab — Luyện SQL cho Data Engineer
 
+🔗 **Mở online:** https://lnthe54.github.io/sql-practice-lab/
+
 Trang web tĩnh luyện SQL ngay trong trình duyệt (SQLite qua WebAssembly). Chạy hoàn toàn offline: không cần cài đặt, không cần server, không cần mạng — chỉ mở `index.html`.
 
 ## Tính năng
