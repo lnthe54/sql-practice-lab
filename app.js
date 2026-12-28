@@ -624,6 +624,18 @@
       div.className = b.t === 'tip' ? 'lesson-tip' : 'lesson-warn';
       div.innerHTML = b.h;
       parent.appendChild(div);
+    } else if (b.t === 'de') {
+      const div = document.createElement('div');
+      div.className = 'lesson-de';
+      const label = document.createElement('span');
+      label.className = 'lesson-de-label';
+      label.textContent = 'Ghi chú nghề · Data Engineer';
+      div.appendChild(label);
+      const body = document.createElement('div');
+      body.className = 'lesson-de-body';
+      body.innerHTML = b.h;
+      div.appendChild(body);
+      parent.appendChild(div);
     } else if (b.t === 'code') {
       const wrap = document.createElement('div');
       wrap.className = 'lesson-code';
@@ -858,8 +870,19 @@
     renderExReading(ex);
 
     const exp = state.expectations[ex.id];
-    els.expectedMeta.textContent = exp.rows.length + ' dòng × ' + exp.columns.length + ' cột';
-    renderTable(els.expectedTable, exp);
+    if (ex.pipeline) {
+      // Bài pipeline: "kết quả mong đợi" là state của bảng đích, không phải result set
+      const firstTable = ex.pipeline.checkTables[0];
+      const st = exp[firstTable];
+      els.expectedDetails.querySelector('summary').innerHTML =
+        'Bảng đích mong đợi <code>' + escapeHtml(firstTable) + '</code> <span class="expected-meta" id="expectedMeta">' +
+        st.rows.length + ' dòng × ' + st.columns.length + ' cột</span>';
+      els.expectedMeta = $('expectedMeta');
+      renderTable(els.expectedTable, st);
+    } else {
+      els.expectedMeta.textContent = exp.rows.length + ' dòng × ' + exp.columns.length + ' cột';
+      renderTable(els.expectedTable, exp);
+    }
     els.expectedDetails.open = false;
 
     els.hintBox.innerHTML = ex.hint;
@@ -1049,6 +1072,8 @@
       return;
     }
 
+    if (ex.pipeline) { runPipelineExercise(ex, sql); return; }
+
     const t0 = performance.now();
     let res;
     try {
@@ -1092,6 +1117,95 @@
       renderTable(els.resultTable, res, highlight);
       renderDiff(ex, cmp, exp, res);
     }
+  }
+
+  /* ---------------- pipeline exercise (level 5) ---------------- */
+  function runPipelineExercise(ex, sql) {
+    const t0 = performance.now();
+    let actualState;
+    try {
+      actualState = Core.runPipeline(state.SQL, state.snapshot, ex.pipeline, sql);
+    } catch (err) {
+      showExerciseError(err && err.message ? err.message : String(err));
+      return;
+    }
+    const ms = performance.now() - t0;
+    const expState = state.expectations[ex.id];
+    const tableNames = ex.pipeline.checkTables;
+
+    // bài pipeline đúng khi MỌI bảng cần kiểm tra đều khớp
+    let firstBad = null;
+    for (const name of tableNames) {
+      const cmp = Core.compareResults(expState[name], actualState[name], ex.ordered);
+      if (!cmp.equal) { firstBad = { name: name, cmp: cmp }; break; }
+    }
+
+    const runInfo = '<span><b>Đã chạy:</b> script × ' + (ex.pipeline.repeat || 1) +
+      (ex.pipeline.between ? ' · có dữ liệu về muộn giữa các lượt' : '') + '</span>';
+
+    // hiển thị state bảng đích của người học
+    const firstTable = tableNames[0];
+    const shown = actualState[firstTable];
+    els.resultMeta.innerHTML =
+      '<span><b>Thời gian:</b> ' + ms.toFixed(1) + ' ms</span>' +
+      '<span><b>Bảng:</b> ' + escapeHtml(firstTable) + ' → ' +
+      shown.rows.length + ' dòng × ' + shown.columns.length + ' cột</span>' + runInfo;
+
+    els.resultBox.classList.remove('hidden');
+    if (!firstBad) {
+      els.resultStatus.className = 'status ok';
+      els.resultStatus.innerHTML =
+        '<span>🎉 Chính xác! Bảng đích khớp đáp án sau ' + (ex.pipeline.repeat || 1) + ' lượt chạy.</span>' +
+        '<span class="status-detail">Script của bạn idempotent — chạy lại không tạo dòng trùng.</span>';
+      els.resultDiff.classList.add('hidden');
+      els.resultTable.classList.remove('hidden');
+      renderTable(els.resultTable, shown);
+      markDone(ex.id);
+      return;
+    }
+
+    const bad = firstBad;
+    els.resultStatus.className = 'status bad';
+    const why = bad.cmp.reason === 'rowcount'
+      ? 'số dòng sai (đáp án ' + expState[bad.name].rows.length + ', bạn có ' + actualState[bad.name].rows.length + ')'
+      : 'nội dung dòng không khớp';
+    els.resultStatus.innerHTML = '<span>❌ Bảng <code>' + escapeHtml(bad.name) + '</code>: ' + why +
+      ' sau ' + (ex.pipeline.repeat || 1) + ' lượt chạy.</span>';
+    els.resultTable.classList.remove('hidden');
+    renderTable(els.resultTable, actualState[bad.name]);
+    renderPipelineDiff(ex, bad.name, bad.cmp, expState[bad.name], actualState[bad.name]);
+  }
+
+  /** Gợi ý chỗ lệch riêng cho bài pipeline: so state bảng, nêu dòng thiếu/thừa. */
+  function renderPipelineDiff(ex, tableName, cmp, expState, actState) {
+    let html = '<b>Bảng <code>' + escapeHtml(tableName) + '</code> sau khi chạy xong:</b><ul>';
+    html += '<li>Đáp án: <code>' + expState.rows.length + '</code> dòng — bạn có <code>' + actState.rows.length + '</code> dòng.</li>';
+    if (cmp.details && cmp.details.missing && cmp.details.missing.length) {
+      html += '<li>Thiếu ' + cmp.details.missing.length + ' dòng: <code>' +
+        escapeHtml(JSON.stringify(cmp.details.missing[0])) + '</code></li>';
+    }
+    if (cmp.details && cmp.details.extra && cmp.details.extra.length) {
+      html += '<li>Thừa ' + cmp.details.extra.length + ' dòng: <code>' +
+        escapeHtml(JSON.stringify(cmp.details.extra[0])) + '</code></li>';
+    }
+    if (cmp.reason === 'value') {
+      html += '<li>Giá trị lệch ở dòng ' + (cmp.details.row + 1) + ', cột <code>' +
+        escapeHtml(expState.columns[cmp.details.col]) + '</code>: đáp án <code>' +
+        escapeHtml(String(cmp.details.expectedValue)) + '</code>, bạn có <code>' +
+        escapeHtml(String(cmp.details.actualValue)) + '</code>.</li>';
+    }
+    html += '</ul><p class="diff-hint">Nhớ rằng script được chạy <b>' + (ex.pipeline.repeat || 1) +
+      ' lần</b>: nếu số dòng gấp đôi đáp án, khả năng cao bạn đang <code>INSERT</code> mà không xoá dữ liệu cũ trước.</p>';
+    const readings = readingFor(ex);
+    if (readings.length) {
+      html += '<div class="diff-reading">📖 Đọc lại bài giảng: ' +
+        readings.map(function (r) {
+          return '<button type="button" class="reading-link" data-lecture="' + r.lectureId +
+            '" data-section="' + escapeHtml(r.sectionId) + '">' + escapeHtml(r.title) + '</button>';
+        }).join(' ') + '</div>';
+    }
+    els.resultDiff.innerHTML = html;
+    els.resultDiff.classList.remove('hidden');
   }
 
   /* ---------------- sandbox run ---------------- */

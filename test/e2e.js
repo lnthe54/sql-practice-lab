@@ -101,7 +101,7 @@ async function main() {
 
   console.log('\n[1] Khởi động app qua file://');
   await send('Page.navigate', { url: APP_URL });
-  await waitFor("document.querySelectorAll('.ex-item').length === 41 && document.getElementById('loading').classList.contains('hidden')");
+  await waitFor("document.querySelectorAll('.ex-item').length === 44 && document.getElementById('loading').classList.contains('hidden')");
 
   console.log('\n[1a] Welcome lần đầu truy cập');
   check(await evaluate("!document.getElementById('welcomeView').classList.contains('hidden')"), 'Lần đầu mở: hiện trang hướng dẫn');
@@ -116,8 +116,8 @@ async function main() {
 
   check(await evaluate("document.getElementById('exTitle').textContent") === 'Khách hàng đang hoạt động', 'Bài đầu tiên được chọn');
   check(await evaluate("document.querySelector('.ex-desc .note') && document.querySelector('.ex-desc .note').textContent.includes('Bảng dùng')"), 'Đề bài có dòng "Bảng dùng"');  check(await evaluate("document.getElementById('expectedMeta').textContent") === '10 dòng × 5 cột', 'Kết quả mong đợi hiển thị 10 dòng × 5 cột');
-  check(await evaluate("document.getElementById('progressText').textContent") === '0 / 41 bài', 'Tiến độ ban đầu 0/41');
-  check(await evaluate("window.SQLPracticeData.EXERCISES.length") === 41, 'Dữ liệu 41 bài tồn tại trong page');
+  check(await evaluate("document.getElementById('progressText').textContent") === '0 / 44 bài', 'Tiến độ ban đầu 0/44');
+  check(await evaluate("window.SQLPracticeData.EXERCISES.length") === 44, 'Dữ liệu 44 bài tồn tại trong page');
   await shot('01-initial');
 
   console.log('\n[2] Làm đúng bài 1 (l1-1)');
@@ -130,7 +130,7 @@ async function main() {
   await waitFor("!document.getElementById('resultBox').classList.contains('hidden')");
   check(await evaluate("document.getElementById('resultStatus').classList.contains('ok')"), 'Trạng thái xanh "chính xác"');
   check(await evaluate("document.getElementById('resultStatus').textContent.includes('Chính xác')"), 'Thông báo chính xác');
-  check(await evaluate("document.getElementById('progressText').textContent") === '1 / 41 bài', 'Tiến độ cập nhật 1/41');
+  check(await evaluate("document.getElementById('progressText').textContent") === '1 / 44 bài', 'Tiến độ cập nhật 1/44');
   check(await evaluate("document.querySelector('.ex-item[data-id=\"l1-1\"]').classList.contains('done')"), 'Sidebar đánh dấu bài 1 hoàn thành');
   check(await evaluate("document.querySelectorAll('#resultTable tbody tr').length") === 10, 'Bảng kết quả hiển thị 10 dòng');
   check(await evaluate("document.getElementById('resultMeta').textContent.includes('Cột:')"), 'Meta hiển thị danh sách cột');
@@ -182,7 +182,7 @@ async function main() {
   })()`);
   await waitFor("document.getElementById('resultStatus').classList.contains('bad')");
   check(await evaluate("document.getElementById('resultStatus').textContent.includes('số cột')"), 'Báo lỗi số cột');
-  check(await evaluate("document.getElementById('progressText').textContent") === '1 / 41 bài', 'Sai không làm tăng tiến độ');
+  check(await evaluate("document.getElementById('progressText').textContent") === '1 / 44 bài', 'Sai không làm tăng tiến độ');
 
   // đúng nội dung nhưng sai thứ tự
   await evaluate(`(() => {
@@ -222,7 +222,7 @@ async function main() {
   const diffExtra = await evaluate("document.getElementById('resultDiff').textContent");
   check(diffExtra.includes('[6, "Hoa", "Dang"') && diffExtra.includes('[12, "Phuc", "Mai"'), 'Liệt kê đúng 2 dòng thừa', diffExtra.slice(0, 240));
   check(diffExtra.includes('thừa dòng'), 'Gợi ý nguyên nhân thường gặp (thừa dòng)');
-  check(await evaluate("document.getElementById('progressText').textContent") === '1 / 41 bài', 'Làm sai không cộng tiến độ');
+  check(await evaluate("document.getElementById('progressText').textContent") === '1 / 44 bài', 'Làm sai không cộng tiến độ');
 
   console.log('\n[4] Lỗi cú pháp SQL');
   await evaluate(`(() => {
@@ -276,7 +276,7 @@ async function main() {
     document.getElementById('runBtn').click();
   })()`);
   await waitFor("document.getElementById('resultStatus').classList.contains('ok')");
-  check(await evaluate("document.getElementById('progressText').textContent") === '2 / 41 bài', 'Tiến độ 2/41 sau bài l3-3');
+  check(await evaluate("document.getElementById('progressText').textContent") === '2 / 44 bài', 'Tiến độ 2/44 sau bài l3-3');
 
   await evaluate("document.querySelector('.ex-item[data-id=\"l4-10\"]').click()");
   await waitFor("document.getElementById('exTitle').textContent.includes('Gaps')");
@@ -287,11 +287,68 @@ async function main() {
     document.getElementById('runBtn').click();
   })()`);
   await waitFor("document.getElementById('resultStatus').classList.contains('ok')");
-  check(await evaluate("document.getElementById('progressText').textContent") === '3 / 41 bài', 'Tiến độ 3/41 sau bài l4-10');
+  check(await evaluate("document.getElementById('progressText').textContent") === '3 / 44 bài', 'Tiến độ 3/44 sau bài l4-10');
 
   await evaluate("document.getElementById('expectedDetails').open = true");
   await sleep(100);
   await shot('07-expected');
+
+  console.log('\n[7b] Pipeline Lab: bài l5-1 (idempotency)');
+  await evaluate("document.querySelector('.ex-item[data-id=\"l5-1\"]').click()");
+  await waitFor("document.getElementById('exTitle').textContent.includes('idempotency')");
+  check(await evaluate("document.getElementById('expectedDetails').querySelector('summary').textContent.includes('daily_revenue')"),
+    'Bài pipeline hiện đúng bảng đích mong đợi');
+  // script ngây thưốc: INSERT không xoá -> chạy 2 lần ra 4 dòng -> phải báo sai
+  await evaluate(`(() => {
+    const t = document.getElementById('sqlEditor');
+    t.value = "INSERT INTO daily_revenue (revenue_date, total_amount)\\nSELECT order_date, SUM(amount) FROM raw_orders GROUP BY order_date;";
+    t.dispatchEvent(new Event('input'));
+    document.getElementById('runBtn').click();
+  })()`);
+  await waitFor("!document.getElementById('resultStatus').classList.contains('hidden')");
+  check(await evaluate("document.getElementById('resultStatus').classList.contains('bad')"),
+    'Pipeline không idempotent bị chấm SAI');
+  check(await evaluate("document.getElementById('resultDiff').textContent.includes('dòng')"),
+    'Gợi ý chỗ lệch nêu số dòng thiếu/thừa');
+  check(await evaluate("document.querySelectorAll('#resultTable tbody tr').length") === 4,
+    'Hiện state bảng đích sau 2 lượt (4 dòng do trùng)', await evaluate("document.querySelectorAll('#resultTable tbody tr').length"));
+
+  // lời giải đúng -> đạt
+  await evaluate(`(() => {
+    document.getElementById('solutionBtn').click();
+    document.getElementById('useSolutionBtn').click();
+    document.getElementById('runBtn').click();
+  })()`);
+  await waitFor("document.getElementById('resultStatus').classList.contains('ok')");
+  check(await evaluate("document.querySelectorAll('#resultTable tbody tr').length") === 2,
+    'Lời giải idempotent ra đúng 2 dòng sau 2 lượt');
+  check(await evaluate("document.getElementById('progressText').textContent") === '4 / 44 bài',
+    'Bài pipeline tính vào tiến độ');
+
+  console.log('\n[7c] Pipeline Lab: bài l5-2 (late-arriving data)');
+  await evaluate("document.querySelector('.ex-item[data-id=\"l5-2\"]').click()");
+  await waitFor("document.getElementById('exTitle').textContent.includes('về muộn')");
+  // chiến lược incremental naive -> bỏ sót đơn về muộn -> phải sai
+  await evaluate(`(() => {
+    const t = document.getElementById('sqlEditor');
+    t.value = "INSERT INTO daily_revenue (revenue_date, total_amount)\\nSELECT order_date, SUM(amount) FROM raw_orders\\nWHERE order_date > COALESCE((SELECT MAX(revenue_date) FROM daily_revenue), '0000-01-01')\\nGROUP BY order_date;";
+    t.dispatchEvent(new Event('input'));
+    document.getElementById('runBtn').click();
+  })()`);
+  await waitFor("!document.getElementById('resultStatus').classList.contains('hidden')");
+  check(await evaluate("document.getElementById('resultStatus').classList.contains('bad')"),
+    'Incremental-only bỏ sót dữ liệu về muộn -> SAI');
+
+  await evaluate(`(() => {
+    document.getElementById('solutionBtn').click();
+    document.getElementById('useSolutionBtn').click();
+    document.getElementById('runBtn').click();
+  })()`);
+  await waitFor("document.getElementById('resultStatus').classList.contains('ok')");
+  check(await evaluate("document.getElementById('resultTable').textContent.includes('225.5')"),
+    'Full reload bắt đúng doanh thu 225.5 sau dữ liệu về muộn');
+  check(await evaluate("document.getElementById('progressText').textContent") === '5 / 44 bài',
+    'Tiến độ 5/44 sau hai bài pipeline');
 
   console.log('\n[8] Bài không yêu cầu thứ tự (unordered): l2-9');
   await evaluate("document.querySelector('.ex-item[data-id=\"l2-9\"]').click()");
@@ -303,7 +360,7 @@ async function main() {
     document.getElementById('runBtn').click();
   })()`);
   await waitFor("document.getElementById('resultStatus').classList.contains('ok')");
-  check(await evaluate("document.getElementById('progressText').textContent") === '4 / 41 bài', 'Cách giải khác (NOT EXISTS) vẫn được chấp nhận');
+  check(await evaluate("document.getElementById('progressText').textContent") === '6 / 44 bài', 'Cách giải khác (NOT EXISTS) vẫn được chấp nhận');
 
   // bài không yêu cầu thứ tự: đúng số dòng nhưng sai nội dung -> báo thiếu/thừa từng dòng
   await evaluate(`(() => {
@@ -334,10 +391,10 @@ async function main() {
   check(await evaluate("document.querySelector('.lecture-sec.active') && document.querySelector('.lecture-sec.active').dataset.section === 'l2-antijoin'"), 'Mục đang đọc được đánh dấu trong sidebar');
   check(await evaluate("!!document.getElementById('sec-l2-antijoin') && document.getElementById('sec-l2-antijoin').textContent.includes('Anti-join')"), 'Hiển thị đúng mục Anti-join');
   check(await evaluate("document.querySelectorAll('#lectureContent .lesson-code .tok-kw').length") > 0, 'Ví dụ SQL trong bài giảng có syntax highlighting');
-  check(await evaluate("document.querySelectorAll('.lecture-sec').length") === 28, 'Sidebar bài giảng liệt kê đủ 28 mục');
+  check(await evaluate("document.querySelectorAll('.lecture-sec').length") === 29, 'Sidebar bài giảng liệt kê đủ 29 mục');
   check(await evaluate("document.querySelectorAll('#sec-l2-antijoin .ex-chip').length") === 2, 'Mục bài giảng gắn bài tập liên quan');
   check(await evaluate("document.querySelector('.tab[data-tab=\"lectures\"]').classList.contains('active')"), 'Tab Bài giảng được kích hoạt');
-  check(await evaluate("document.getElementById('progressText').textContent") === '4 / 41 bài', 'Đọc bài giảng không làm thay đổi tiến độ');
+  check(await evaluate("document.getElementById('progressText').textContent") === '6 / 44 bài', 'Đọc bài giảng không làm thay đổi tiến độ');
 
   await evaluate("document.getElementById('lectureBackBtn').click()");
   await waitFor("!document.getElementById('exerciseView').classList.contains('hidden')");
@@ -413,21 +470,21 @@ async function main() {
   })()`);
   await sleep(450);
   await send('Page.navigate', { url: APP_URL });
-  await waitFor("document.querySelectorAll('.ex-item').length === 41 && document.getElementById('loading').classList.contains('hidden')");
+  await waitFor("document.querySelectorAll('.ex-item').length === 44 && document.getElementById('loading').classList.contains('hidden')");
   check(await evaluate("document.getElementById('exTitle').textContent") === 'Đơn hàng tháng 1/2024', 'Mở lại đúng bài đang làm');
-  check(await evaluate("document.getElementById('progressText').textContent") === '4 / 41 bài', 'Tiến độ được lưu sau reload');
+  check(await evaluate("document.getElementById('progressText').textContent") === '6 / 44 bài', 'Tiến độ được lưu sau reload');
   check(await evaluate("document.getElementById('sqlEditor').value.includes('nháp của tôi')"), 'Bản nháp editor được khôi phục');
-  check(await evaluate("document.querySelectorAll('.ex-item.done').length") === 4, 'Sidebar vẫn đánh dấu 4 bài đã xong');
+  check(await evaluate("document.querySelectorAll('.ex-item.done').length") === 6, 'Sidebar vẫn đánh dấu 6 bài đã xong');
 
   console.log('\n[12] Xoá tiến độ');
   await evaluate("window.confirm = () => true; document.getElementById('resetProgressBtn').click()");
-  check(await evaluate("document.getElementById('progressText').textContent") === '0 / 41 bài', 'Xoá tiến độ về 0/41');
+  check(await evaluate("document.getElementById('progressText').textContent") === '0 / 44 bài', 'Xoá tiến độ về 0/44');
   check(await evaluate("document.querySelectorAll('.ex-item.done').length") === 0, 'Bỏ đánh dấu hoàn thành trên sidebar');
 
   console.log('\n[12b] Giao diện mobile 390px');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send('Page.navigate', { url: APP_URL });
-  await waitFor("document.querySelectorAll('.ex-item').length === 41 && document.getElementById('exTitle').textContent.length > 0");
+  await waitFor("document.querySelectorAll('.ex-item').length === 44 && document.getElementById('exTitle').textContent.length > 0");
   await sleep(200);
   check(await evaluate('window.innerWidth') === 390, 'Viewport mobile 390px');
   check(await evaluate('document.documentElement.scrollWidth <= 392'), 'Không tràn ngang ở màn hình 390px', await evaluate('document.documentElement.scrollWidth'));

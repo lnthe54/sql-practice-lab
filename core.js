@@ -205,12 +205,75 @@
     };
   }
 
-  /** Chạy lời giải của mọi bài để tạo đáp án mong đợi (tính lúc khởi động). */
+  /* ---------------- pipeline lab: nhiều lượt trên một DB sống ---------------- */
+
+  /**
+   * Chạy một chuỗi script trên CÙNG một DB sống, theo đúng thứ tự.
+   * scripts: mảng SQL — mỗi phần tử là một "lượt chạy" (một lần pipeline chạy).
+   * Trả về DB đã biến đổi (caller phải close) để đọc state tiếp.
+   *
+   * Khác runQuery: runQuery luôn tạo DB mới từ snapshot nên mọi thay đổi bị huỷ.
+   * Hàm này giữ thay đổi lại — chính là thứ cần để mô phỏng "chạy lại pipeline".
+   */
+  function runOnLiveDb(SQL, snapshot, scripts) {
+    const db = new SQL.Database(snapshot);
+    try {
+      for (const sql of scripts) db.run(sql);
+      return db;
+    } catch (err) {
+      db.close();
+      throw err;
+    }
+  }
+
+  /**
+   * Đọc toàn bộ nội dung các bảng cần kiểm tra, dạng { bảng: {columns, rows} }.
+   * Dùng để so state thay vì so result set.
+   */
+  function readTables(db, tableNames) {
+    const out = {};
+    for (const name of tableNames) {
+      const res = db.exec('SELECT * FROM ' + name + ' ORDER BY 1');
+      out[name] = res.length
+        ? { columns: res[0].columns, rows: res[0].values }
+        : { columns: [], rows: [] };
+    }
+    return out;
+  }
+
+  /**
+   * Chạy một bài pipeline: setup một lần, rồi lặp `repeat` lần script của
+   * người học — giữa các lần có thể chèn `between` (mô phỏng dữ liệu về muộn,
+   * sang ngày mới…). Trả về state các bảng cần kiểm tra.
+   */
+  function runPipeline(SQL, snapshot, pipeline, script) {
+    const db = new SQL.Database(snapshot);
+    try {
+      if (pipeline.setup) db.run(pipeline.setup);
+      const repeat = pipeline.repeat || 1;
+      for (let i = 0; i < repeat; i++) {
+        if (i > 0 && pipeline.between) db.run(pipeline.between);
+        db.run(script);
+      }
+      return readTables(db, pipeline.checkTables);
+    } finally {
+      db.close();
+    }
+  }
+
+  /**
+   * Chạy lời giải của mọi bài để tạo đáp án mong đợi (tính lúc khởi động).
+   *
+   * Bài thường: so result set của ex.solution.
+   * Bài pipeline (có ex.pipeline): so state các bảng sau khi chạy lặp.
+   */
   function computeExpectations(SQL, snapshot, exercises) {
     const map = {};
     for (const ex of exercises) {
       try {
-        map[ex.id] = runQuery(SQL, snapshot, ex.solution);
+        map[ex.id] = ex.pipeline
+          ? runPipeline(SQL, snapshot, ex.pipeline, ex.solution)
+          : runQuery(SQL, snapshot, ex.solution);
       } catch (err) {
         throw new Error('Lời giải của bài ' + ex.id + ' lỗi: ' + err.message);
       }
@@ -221,6 +284,9 @@
   const CORE = {
     createSnapshot,
     runQuery,
+    runOnLiveDb,
+    readTables,
+    runPipeline,
     cellsEqual,
     compareResults,
     computeExpectations

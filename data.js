@@ -368,7 +368,8 @@ INSERT INTO user_events (event_id, user_id, event_type, event_time, page) VALUES
     { id: 1, name: 'Nền tảng', desc: 'SELECT, WHERE, ORDER BY, GROUP BY, hàm tổng hợp' },
     { id: 2, name: 'JOIN & Tổng hợp', desc: 'INNER / LEFT JOIN, HAVING, tính doanh thu, anti-join' },
     { id: 3, name: 'Subquery, CTE & Set ops', desc: 'Subquery, CTE, INTERSECT / EXCEPT, CASE, EXISTS' },
-    { id: 4, name: 'Window Functions & DE Patterns', desc: 'RANK, LAG, running total, dedup, gaps & islands, recursive CTE' }
+    { id: 4, name: 'Window Functions & DE Patterns', desc: 'RANK, LAG, running total, dedup, gaps & islands, recursive CTE' },
+    { id: 5, name: 'Pipeline Lab', desc: 'Idempotency, incremental load, late-arriving data — chạy nhiều lượt trên dữ liệu thay đổi' }
   ];
 
   /* Đoạn doanh thu lặp lại nhiều lần trong lời giải */
@@ -733,6 +734,27 @@ FROM payments
 GROUP BY order_id
 HAVING COUNT(*) > 1
 ORDER BY order_id ASC;`
+    },
+    {
+      id: 'l2-13',
+      level: 2,
+      title: 'Kiểm tra log trùng lặp (data quality)',
+      topics: ['GROUP BY', 'HAVING', 'data quality'],
+      ordered: true,
+      description: `<p>Một việc làm hằng ngày của Data Engineer: <b>phát hiện bản ghi trùng</b> trước khi đưa dữ liệu vào báo cáo. Hãy tìm các bản ghi <code>user_events</code> bị trùng hoàn toàn — trùng trên cả 4 cột <code>user_id, event_type, event_time, page</code>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>user_events</code></p>
+<p class="req"><b>Đầu ra:</b> <code>user_id, event_type, event_time, page, duplicate_count</code> (số lần xuất hiện); sắp xếp <code>duplicate_count</code> giảm dần, rồi <code>user_id</code> tăng dần, rồi <code>event_time</code> tăng dần.</p>
+<p class="note">Đây chính là câu kiểm tra "khóa có bị trùng không" mà dbt <code>unique</code> test và Airflow sensor dùng: <code>GROUP BY khóa HAVING COUNT(*) &gt; 1</code>. Nếu trả về 0 dòng nghĩa là dữ liệu sạch.</p>`,
+      hint: 'Gom nhóm theo cả 4 cột định danh bản ghi rồi lọc nhóm có nhiều hơn 1 dòng: <code>GROUP BY user_id, event_type, event_time, page HAVING COUNT(*) &gt; 1</code>.',
+      solution: `SELECT user_id,
+       event_type,
+       event_time,
+       page,
+       COUNT(*) AS duplicate_count
+FROM user_events
+GROUP BY user_id, event_type, event_time, page
+HAVING COUNT(*) > 1
+ORDER BY duplicate_count DESC, user_id ASC, event_time ASC;`
     },
 
     /* ---------------- LEVEL 3 ---------------- */
@@ -1222,6 +1244,87 @@ ORDER BY island_start ASC;`
 SELECT employee_id, full_name, department, level
 FROM org
 ORDER BY level ASC, employee_id ASC;`
+    },
+
+    /* ---------------- LEVEL 5: PIPELINE LAB ----------------
+     * Bài pipeline KHÔNG so result set mà so STATE của bảng sau khi chạy
+     * lặp script của người học. Dùng khoá `pipeline` thay cho `solution`:
+     *   setup       — SQL dựng bảng + dữ liệu ban đầu (chạy 1 lần)
+     *   repeat      — script của người học chạy bao nhiêu lượt
+     *   between     — SQL chèn giữa các lượt (mô phỏng dữ liệu về muộn)
+     *   checkTables — bảng cần so state
+     * Đáp án là script idempotent; nhiều cách viết đúng đều được.
+     */
+    {
+      id: 'l5-1',
+      level: 5,
+      title: 'Chạy lại pipeline: idempotency',
+      topics: ['pipeline', 'idempotency', 'DELETE + INSERT'],
+      ordered: true,
+      pipeline: {
+        setup: `CREATE TABLE raw_orders (
+  order_id    INTEGER PRIMARY KEY,
+  customer_id INTEGER,
+  order_date  TEXT NOT NULL,
+  amount      REAL NOT NULL
+);
+INSERT INTO raw_orders VALUES
+  (1, 1, '2024-05-01', 100.0),
+  (2, 2, '2024-05-01',  75.5),
+  (3, 1, '2024-05-02', 220.0);
+CREATE TABLE daily_revenue (
+  revenue_date TEXT NOT NULL,
+  total_amount REAL NOT NULL
+);`,
+        repeat: 2,
+        checkTables: ['daily_revenue']
+      },
+      description: `<p>Đây là bài <b>pipeline</b> đầu tiên — khác 42 bài trước ở chỗ dữ liệu <b>thay đổi</b> và script của bạn chạy <b>nhiều lượt</b>.</p>
+<p>Bối cảnh: bảng <code>raw_orders</code> chứa đơn hàng thô. Nhiệm vụ: viết script nạp tổng doanh thu mỗi ngày vào <code>daily_revenue</code> (cột <code>revenue_date</code>, <code>total_amount</code>).</p>
+<p><b>Nhưng</b> script của bạn sẽ được chạy <b>hai lần</b> — đúng như pipeline thật chạy lại khi retry hoặc backfill. Sau cả hai lượt, <code>daily_revenue</code> phải giống hệt kết quả của một lượt duy nhất: mỗi ngày đúng <b>một</b> dòng.</p>
+<p class="req"><b>Kết quả đúng:</b> <code>daily_revenue</code> có đúng 2 dòng — <code>2024-05-01 | 175.5</code> và <code>2024-05-02 | 220.0</code> — <b>sau khi script chạy 2 lần</b>.</p>
+<p class="note">Bảng dùng: <code>raw_orders</code> (nguồn), <code>daily_revenue</code> (đích). Không cần SELECT — bài này chấm <b>nội dung bảng đích</b>, không chấm kết quả truy vấn.</p>`,
+      hint: 'Cách đơn giản nhất: <code>DELETE FROM daily_revenue;</code> rồi <code>INSERT ... SELECT ... GROUP BY order_date</code>. Xoá sạch trước khi nạp là chiến lược "full refresh" — chạy bao nhiêu lần cũng ra cùng kết quả.',
+      solution: `DELETE FROM daily_revenue;
+INSERT INTO daily_revenue (revenue_date, total_amount)
+SELECT order_date, SUM(amount)
+FROM raw_orders
+GROUP BY order_date;`
+    },
+    {
+      id: 'l5-2',
+      level: 5,
+      title: 'Dữ liệu về muộn: incremental hay full reload?',
+      topics: ['pipeline', 'late-arriving data', 'incremental load'],
+      ordered: true,
+      pipeline: {
+        setup: `CREATE TABLE raw_orders (
+  order_id    INTEGER PRIMARY KEY,
+  customer_id INTEGER,
+  order_date  TEXT NOT NULL,
+  amount      REAL NOT NULL
+);
+INSERT INTO raw_orders VALUES
+  (1, 1, '2024-05-01', 100.0),
+  (2, 2, '2024-05-01',  75.5);
+CREATE TABLE daily_revenue (
+  revenue_date TEXT NOT NULL,
+  total_amount REAL NOT NULL
+);`,
+        repeat: 2,
+        between: `INSERT INTO raw_orders VALUES (3, 3, '2024-05-01', 50.0);`,
+        checkTables: ['daily_revenue']
+      },
+      description: `<p>Cùng bài toán nạp <code>daily_revenue</code> từ <code>raw_orders</code>, nhưng lần này có <b>bẫy thực tế nhất</b> của nghề DE: <b>dữ liệu về muộn</b>.</p>
+<p>Giữa hai lượt chạy, một đơn hàng mới của ngày <code>2024-05-01</code> xuất hiện (đơn <code>order_id = 3</code>, <code>50.0</code>). Đây là <i>late-arriving data</i>: nó thuộc về một ngày <b>đã nạp xong</b> từ lượt trước.</p>
+<p class="req"><b>Kết quả đúng:</b> <code>daily_revenue</code> phải có <code>2024-05-01 | 225.5</code> — tổng của cả 3 đơn (100.0 + 75.5 + 50.0).</p>
+<p class="note">Bảng dùng: <code>raw_orders</code>, <code>daily_revenue</code>. Chấm theo <b>state bảng đích</b> sau lượt chạy thứ hai.</p>`,
+      hint: 'Cẩn thận với chiến lược incremental kiểu "chỉ nạp ngày lớn hơn ngày lớn nhất đã có" (<code>WHERE order_date &gt; (SELECT MAX(revenue_date) ...)</code>): nó sẽ <b>bỏ sót</b> đơn về muộn, vì <code>2024-05-01</code> không lớn hơn ngày lớn nhất. Full refresh (<code>DELETE</code> + <code>INSERT</code>) xử lý đúng trường hợp này.',
+      solution: `DELETE FROM daily_revenue;
+INSERT INTO daily_revenue (revenue_date, total_amount)
+SELECT order_date, SUM(amount)
+FROM raw_orders
+GROUP BY order_date;`
     }
   ];
 
@@ -1278,7 +1381,8 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'p', h: '<code>NULL</code> nghĩa là "không biết giá trị" — không phải chuỗi rỗng hay số 0. Mọi so sánh với NULL bằng <code>=</code>, <code>&lt;&gt;</code>, <code>&gt;</code> đều trả về <code>UNKNOWN</code> (không phải TRUE), nên <code>WHERE city = NULL</code> không trả dòng nào.' },
             { t: 'code', sql: "SELECT customer_id, first_name, city\nFROM customers\nWHERE city IS NULL;" },
             { t: 'p', h: 'Vì vậy hãy dùng <code>IS NULL</code> / <code>IS NOT NULL</code>. Khi tính toán, NULL "lây lan": <code>NULL + 10</code> ra NULL — xử lý bằng <code>COALESCE(col, 0)</code>. Khi đếm: <code>COUNT(*)</code> đếm mọi dòng, còn <code>COUNT(col)</code> bỏ qua NULL.' },
-            { t: 'tip', h: 'SQLite sắp xếp NULL nhỏ hơn mọi giá trị khác: <code>ORDER BY col ASC</code> đưa NULL lên đầu, <code>DESC</code> đẩy xuống cuối. Các hệ quản trị khác (PostgreSQL, Oracle) có quy ước khác — luôn cẩn thận khi sắp xếp cột có NULL.' }
+            { t: 'tip', h: 'SQLite sắp xếp NULL nhỏ hơn mọi giá trị khác: <code>ORDER BY col ASC</code> đưa NULL lên đầu, <code>DESC</code> đẩy xuống cuối. Các hệ quản trị khác (PostgreSQL, Oracle) có quy ước khác — luôn cẩn thận khi sắp xếp cột có NULL.' },
+            { t: 'de', h: 'Trước khi viết báo cáo, luôn hỏi: <b>"NULL ở cột này nghĩa là gì?"</b> — chưa có dữ liệu, chưa cập nhật, hay lỗi từ nguồn? Ba nghĩa đó ra ba con số khác nhau. Đây là câu hỏi phải hỏi <i>người làm nghiệp vụ</i>, không tự suy ra được từ dữ liệu.' }
           ]
         },
         {
@@ -1366,6 +1470,7 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'p', h: '<code>INNER JOIN</code> chỉ giữ các dòng khớp ở <b>cả hai</b> bảng. <code>LEFT JOIN</code> giữ toàn bộ dòng bảng trái; chỗ không khớp sẽ được điền <code>NULL</code> từ bảng phải. Luôn viết điều kiện nối ở <code>ON</code> và đặt alias ngắn để truy vấn dễ đọc.' },
             { t: 'code', sql: "-- INNER JOIN: chỉ giữ khách CÓ đơn (đơn không có khách cũng bị loại)\nSELECT c.customer_id, c.first_name, c.last_name, o.order_id, o.order_date\nFROM customers c\nINNER JOIN orders o ON o.customer_id = c.customer_id\nORDER BY c.customer_id, o.order_id\nLIMIT 10;" },
             { t: 'p', h: 'Viết <code>JOIN</code> trơn cũng chính là <code>INNER JOIN</code> — SQL hiểu hai cách như nhau. Nhưng khi trong cùng một truy vấn có cả hai loại, viết rõ <code>INNER JOIN</code> / <code>LEFT JOIN</code> giúp người đọc biết ngay bảng nào có thể mất dòng.' },
+            { t: 'de', h: 'Lỗi nghề hay làm hỏng báo cáo mà <b>không hề báo lỗi</b>: viết <code>LEFT JOIN</code> rồi lọc điều kiện của bảng phải ở <code>WHERE</code>. Ví dụ <code>LEFT JOIN orders o ... WHERE o.status = \'completed\'</code> — điều kiện này loại bỏ mọi dòng có <code>o.status</code> NULL, nên LEFT JOIN âm thầm thành INNER JOIN và <b>mất các khách chưa có đơn</b>. Muốn giữ chúng thì đưa điều kiện vào <code>ON</code>: <code>LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = \'completed\'</code>.' },
             { t: 'code', sql: "SELECT c.customer_id, c.first_name, c.last_name, COUNT(o.order_id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id, c.first_name, c.last_name\nORDER BY order_count DESC, c.customer_id;" },
             { t: 'p', h: 'Vì khách không có đơn vẫn được giữ lại, phải đếm <code>COUNT(o.order_id)</code> (bỏ NULL) — viết <code>COUNT(*)</code> sẽ tính khách chưa mua thành 1 đơn. Lưu ý: đơn có <code>customer_id NULL</code> (khách vãng lai) sẽ biến mất khi INNER JOIN với <code>customers</code> — muốn giữ thì LEFT JOIN ngược từ bảng <code>orders</code>.' },
             { t: 'p', h: 'Ghép tên khách từ hai cột bằng toán tử nối chuỗi <code>||</code>: <code>first_name || \' \' || last_name</code> ra <code>\'An Nguyen\'</code>. Trong SQLite đây là phép nối chuỗi chuẩn (không phải <code>+</code>), và <code>NULL || \'x\'</code> vẫn ra <code>NULL</code> — cần <code>COALESCE(first_name, \'\')</code> nếu cột có thể NULL.' },
@@ -1391,7 +1496,8 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'code', sql: "SELECT p.category,\n       ROUND(SUM(oi.quantity * oi.unit_price * (1 - oi.discount / 100.0)), 2) AS total_revenue\nFROM order_items oi\nJOIN orders o   ON o.order_id = oi.order_id\nJOIN products p ON p.product_id = oi.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY total_revenue DESC, p.category;" },
             { t: 'p', h: 'Lọc điều kiện trạng thái trong <code>WHERE</code> <b>trước khi</b> <code>SUM</code> để chỉ cộng đơn hoàn tất. Giá phải lấy từ <code>order_items.unit_price</code> (giá tại thời điểm bán), không phải <code>products.unit_price</code> (giá hiện tại).' },
             { t: 'p', h: 'Nhìn kỹ thứ tự: <code>WHERE o.status = \'completed\'</code> chạy <b>trước</b> <code>GROUP BY</code>, nên dòng của đơn <code>pending</code>/<code>cancelled</code> bị loại hẳn trước khi cộng — <code>SUM</code> không bao giờ nhìn thấy chúng. Nếu chuyển điều kiện đó xuống <code>HAVING SUM(...) ...</code> thì đã quá muộn: nhóm được gom trên toàn bộ đơn rồi mới bị lọc, và điều kiện <code>SUM</code> áp lên cả danh mục chứ không phải từng dòng.' },
-            { t: 'warn', h: 'Lỗi kinh điển <b>fan-out</b>: JOIN thêm bảng ở quan hệ 1-n (ví dụ <code>payments</code> — một đơn trả nhiều lần) làm mỗi dòng hàng bị lặp theo số lần thanh toán, doanh thu bị nhân lên. Cách chống: tổng hợp từng bảng về mức 1 dòng/khóa trong CTE rồi mới JOIN, hoặc kiểm tra số dòng sau mỗi lần JOIN.' }
+            { t: 'warn', h: 'Lỗi kinh điển <b>fan-out</b>: JOIN thêm bảng ở quan hệ 1-n (ví dụ <code>payments</code> — một đơn trả nhiều lần) làm mỗi dòng hàng bị lặp theo số lần thanh toán, doanh thu bị nhân lên. Cách chống: tổng hợp từng bảng về mức 1 dòng/khóa trong CTE rồi mới JOIN, hoặc kiểm tra số dòng sau mỗi lần JOIN.' },
+            { t: 'de', h: 'Fan-out là lỗi <b>nguy hiểm nhất</b> trong nghề vì câu SQL vẫn chạy, vẫn trả số, chỉ là số sai — và thường sai theo hướng phóng đại. Thói quen bắt buộc: sau mỗi lần thêm một JOIN, chạy <code>SELECT COUNT(*)</code> để so với trước. Nếu số dòng tăng vượt dự đoán, dừng lại và tìm hiểu quan hệ bảng trước khi viết tiếp.' }
           ]
         },
         {
@@ -1401,7 +1507,12 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'p', h: '<code>WHERE</code> chọn dòng <b>trước</b> khi gom nhóm; <code>HAVING</code> chọn nhóm <b>sau</b> khi đã tính tổng hợp. Đề kiểu "khách có từ 3 đơn trở lên" bắt buộc dùng <code>HAVING COUNT(*) &gt;= 3</code>.' },
             { t: 'code', sql: "SELECT c.customer_id, c.first_name, c.last_name, COUNT(*) AS completed_orders\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = 'completed'\nGROUP BY c.customer_id, c.first_name, c.last_name\nHAVING COUNT(*) >= 3\nORDER BY completed_orders DESC, c.customer_id;" },
             { t: 'p', h: 'Nên lọc điều kiện thường (<code>status = \'completed\'</code>) ở <code>WHERE</code> để giảm số dòng phải gom nhóm, thay vì nhét vào <code>HAVING</code>. Với điều kiện trên số tổng hợp (<code>SUM(...) &gt; 100</code>, <code>COUNT(...) &gt;= 3</code>) thì mới đặt ở <code>HAVING</code>.' },
-            { t: 'tip', h: 'Đặt alias ngắn gọn cho kết quả tổng hợp (<code>AS completed_orders</code>) rồi dùng lại trong <code>ORDER BY</code> cho dễ đọc.' }
+            { t: 'p', h: 'Điều kiện trên <b>tổng tiền</b> thay vì số dòng cũng vậy — vẫn là <code>HAVING</code>:' },
+            { t: 'code', sql: "SELECT p.category,\n       COUNT(DISTINCT o.order_id) AS so_don,\n       ROUND(SUM(oi.quantity * oi.unit_price * (1 - oi.discount / 100.0)), 2) AS revenue\nFROM order_items oi\nJOIN orders o   ON o.order_id = oi.order_id\nJOIN products p ON p.product_id = oi.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nHAVING SUM(oi.quantity * oi.unit_price * (1 - oi.discount / 100.0)) > 1000\nORDER BY revenue DESC;" },
+            { t: 'p', h: 'Cách đọc dễ hơn: <code>WHERE</code> trả lời "dòng nào được tính?", <code>HAVING</code> trả lời "nhóm nào được giữ lại trong kết quả?". Khi câu hỏi có dạng "chỉ những nhóm mà tổng / đếm / trung bình… thỏa điều kiện" thì đó là <code>HAVING</code>.' },
+            { t: 'tip', h: 'Đặt alias ngắn gọn cho kết quả tổng hợp (<code>AS completed_orders</code>) rồi dùng lại trong <code>ORDER BY</code> cho dễ đọc.' },
+            { t: 'warn', h: 'SQLite cho phép dùng alias của cột tổng hợp trong <code>HAVING</code>, nhưng PostgreSQL và nhiều hệ khác <b>không</b> — ở đó phải lặp lại cả biểu thức (<code>HAVING SUM(...) &gt; 1000</code>). Viết lặp biểu thức là cách an toàn khi làm việc giữa nhiều hệ quản trị.' },
+            { t: 'de', h: 'Trong nghề, dạng <code>HAVING</code> dùng nhiều nhất không phải lọc nhóm kinh doanh mà là <b>data-quality check</b>: <code>GROUP BY khóa HAVING COUNT(*) &gt; 1</code> để phát hiện khóa trùng. dbt <code>unique</code> test và Airflow sensor đều dùng đúng cấu trúc này. Luyện ngay ở bài <b>l2-13</b>.' }
           ]
         },
         {
@@ -1502,7 +1613,8 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'p', h: 'Hàm cửa sổ tính toán trên một "cửa sổ" dòng liên quan tới dòng hiện tại nhưng <b>không gộp dòng</b> như <code>GROUP BY</code>: mỗi dòng giữ nguyên và nhận thêm giá trị tính toán. Cú pháp chung: <code>ham(...) OVER (PARTITION BY nhóm ORDER BY ...)</code> — <code>PARTITION BY</code> chia nhóm, <code>ORDER BY</code> quyết định thứ tự trong nhóm.' },
             { t: 'code', sql: "SELECT employee_id,\n       first_name || ' ' || last_name AS full_name,\n       department,\n       salary,\n       DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS salary_rank\nFROM employees\nORDER BY department, salary_rank, employee_id;" },
             { t: 'p', h: 'Các hàm tổng hợp cũng dùng được dạng cửa sổ: <code>AVG(salary) OVER (PARTITION BY department)</code> cho trung bình phòng ban lặp trên từng dòng — so sánh lương từng người với trung bình phòng mình trong một truy vấn duy nhất.' },
-            { t: 'tip', h: 'Window function chạy <b>sau WHERE/GROUP BY</b> nên không lọc trực tiếp <code>WHERE rn = 1</code> trong cùng câu SELECT — hãy đặt vào CTE rồi lọc ở truy vấn ngoài.' }
+            { t: 'tip', h: 'Window function chạy <b>sau WHERE/GROUP BY</b> nên không lọc trực tiếp <code>WHERE rn = 1</code> trong cùng câu SELECT — hãy đặt vào CTE rồi lọc ở truy vấn ngoài.' },
+            { t: 'de', h: 'Window function là kỹ năng <b>được hỏi nhiều nhất</b> khi phỏng vấn DE và cũng là chỗ hay bị lẫn với <code>GROUP BY</code> nhất. Khác biệt cốt lõi: <code>GROUP BY</code> <b>gộp</b> nhiều dòng thành một; window function <b>giữ nguyên số dòng</b> và thêm cột tính theo nhóm. Vì thế "top 1 mỗi nhóm" dùng window, còn "tổng doanh thu theo nhóm" dùng GROUP BY. Luyện thêm ở <code>l4-1</code> đến <code>l4-10</code>.' }
           ]
         },
         {
@@ -1516,7 +1628,9 @@ ORDER BY level ASC, employee_id ASC;`
             ] },
             { t: 'code', sql: "WITH ranked AS (\n  SELECT product_id, product_name, category, unit_price,\n         ROW_NUMBER() OVER (PARTITION BY category ORDER BY unit_price DESC, product_id) AS rn\n  FROM products\n)\nSELECT product_id, product_name, category, unit_price\nFROM ranked\nWHERE rn = 1\nORDER BY category;" },
             { t: 'p', h: 'Pattern "top-N mỗi nhóm": đánh số trong CTE → lọc <code>rn &lt;= N</code> ở truy vấn ngoài. Nếu đề yêu cầu giữ mọi dòng đồng hạng thì dùng <code>RANK()</code>/<code>DENSE_RANK()</code> và lọc <code>&lt;= N</code> thay vì ROW_NUMBER.' },
-            { t: 'warn', h: 'Trong <code>ORDER BY</code> của ROW_NUMBER luôn thêm cột tie-breaker (<code>product_id</code>): khi nhiều dòng có cùng giá trị sắp xếp, "ai được chọn" là không xác định — kết quả sẽ lúc đúng lúc sai.' }
+            { t: 'p', h: 'Vì sao phải bọc CTE rồi lọc ở ngoài mà không lọc thẳng bằng <code>HAVING</code>? <code>HAVING</code> chạy <b>trước</b> <code>SELECT</code>, còn window function được tính <b>trong</b> <code>SELECT</code> — nên ở thời điểm <code>HAVING</code> chạy, <code>rn</code> chưa tồn tại. Viết <code>HAVING ROW_NUMBER() OVER (...) = 1</code> sẽ báo lỗi.' },
+            { t: 'warn', h: 'Trong <code>ORDER BY</code> của ROW_NUMBER luôn thêm cột tie-breaker (<code>product_id</code>): khi nhiều dòng có cùng giá trị sắp xếp, "ai được chọn" là không xác định — kết quả sẽ lúc đúng lúc sai.' },
+            { t: 'tip', h: 'BigQuery, Snowflake và Databricks có mệnh đề <code>QUALIFY</code> lọc được window function mà không cần CTE: <code>SELECT * FROM products QUALIFY ROW_NUMBER() OVER (PARTITION BY category ORDER BY unit_price DESC) = 1</code>. Ngắn hơn, nhưng <b>không chạy trong SQLite</b> nên lab này không dùng — hãy nhớ nó tồn tại khi đi làm với warehouse.' }
           ]
         },
         {
@@ -1574,6 +1688,55 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'code', sql: "WITH RECURSIVE org AS (\n  SELECT employee_id, first_name || ' ' || last_name AS full_name, department, 1 AS level\n  FROM employees\n  WHERE manager_id = 2\n  UNION ALL\n  SELECT e.employee_id, e.first_name || ' ' || e.last_name, e.department, org.level + 1\n  FROM employees e\n  JOIN org ON e.manager_id = org.employee_id\n)\nSELECT employee_id, full_name, department, level\nFROM org\nORDER BY level, employee_id;" },
             { t: 'p', h: 'Anchor không được chứa <code>UNION</code>, và recursive member chỉ được tham chiếu bảng CTE đúng một lần (không dùng ở mệnh đề phụ). Kết quả có thêm cột <code>level</code> để biết độ sâu từng cấp.' },
             { t: 'warn', h: 'Nếu dữ liệu có vòng lặp (A quản lý B và B quản lý A), truy vấn đệ quy sẽ chạy vô hạn. Trong hệ thống thật hãy thêm điều kiện chặn <code>AND org.level &lt; 10</code> hoặc cột path để phát hiện chu trình.' }
+          ]
+        },
+        {
+          id: 'l4-de-readiness',
+          title: 'Học kỹ gì để sẵn sàng cho role Data Engineer',
+          blocks: [
+            { t: 'p', h: 'SQL chỉ là <b>một</b> kỹ năng của Data Engineer. Mục này tổng hợp những gì trong lab cần học <b>kỹ hơn mức "biết viết"</b> — vì đi làm sẽ phải chịu trách nhiệm về số liệu người khác dùng để ra quyết định. Đọc hết rồi quay lại luyện đúng những bài tương ứng.' },
+            { t: 'h', h: '1. Đúng ngữ nghĩa JOIN — sai ở đây là sai toàn bộ báo cáo' },
+            { t: 'p', h: 'Đây là nhóm lỗi gây thiệt hại nhiều nhất trong nghề, vì câu SQL vẫn chạy và vẫn ra số — chỉ là số sai. Khi làm thật, không ai nhìn ra ngay.' },
+            { t: 'list', items: [
+              '<b>Fan-out</b> — JOIN bảng 1-n làm nhân dòng, doanh thu bị nhân lên. Luyện: <code>l2-5</code>, <code>l2-12</code>. Mẹo kiểm tra: luôn <code>COUNT(*)</code> trước và sau mỗi lần JOIN thêm bảng.',
+              '<b>LEFT JOIN rồi lọc ở WHERE</b> — biến LEFT JOIN thành INNER JOIN mà không biết. Điều kiện trên bảng phải phải đặt ở <code>ON</code>, không phải <code>WHERE</code>. Luyện: <code>l2-2</code>, <code>l2-6</code>.',
+              '<b>COUNT(*) sau LEFT JOIN</b> — khách không có đơn bị đếm thành 1. Phải dùng <code>COUNT(col_của_bảng_phải)</code>. Luyện: <code>l2-2</code>.',
+              '<b>NOT IN với NULL</b> — subquery có NULL làm kết quả rỗng. Dùng <code>NOT EXISTS</code>. Luyện: <code>l2-6</code>, <code>l3-8</code>.'
+            ] },
+            { t: 'de', h: 'Trong nghề, người ta kiểm tra fan-out bằng <b>assertion tự động</b>: một câu <code>SELECT key, COUNT(*) FROM bảng GROUP BY key HAVING COUNT(*) &gt; 1</code> chạy sau mỗi lần build. Nếu có dòng trả về, pipeline dừng. Đây là lý do bài <code>l2-13</code> quan trọng hơn vẻ ngoài của nó — nó chính là hình dạng của mọi data-quality test.' },
+            { t: 'h', h: '2. Hiểu NULL ở mọi tầng — nguồn gốc của phần lớn số liệu "lệch mà không biết vì sao"' },
+            { t: 'list', items: [
+              '<code>NULL</code> không bằng chính nó; mọi so sánh với NULL ra UNKNOWN. Luyện: <code>l1-6</code>.',
+              'NULL "lây": <code>NULL + 10</code> là NULL — dùng <code>COALESCE</code>. Luyện: <code>l3-9</code>.',
+              '<code>COUNT(*)</code> vs <code>COUNT(col)</code> vs <code>SUM(col)</code> xử lý NULL khác nhau. Luyện: <code>l1-8</code>.',
+              'Aggregate bỏ qua NULL: <code>AVG(col)</code> chia cho số dòng <b>có giá trị</b>, không phải tổng số dòng.'
+            ] },
+            { t: 'de', h: 'Câu hỏi phải hỏi trước khi viết bất kỳ báo cáo nào: <b>"NULL ở cột này nghĩa là gì?"</b> — chưa có dữ liệu? chưa cập nhật? hay bị lỗi nguồn? Ba nghĩa đó ra ba con số khác nhau, và stakeholder sẽ không nói cho bạn biết.' },
+            { t: 'h', h: '3. Phân biệt "dữ liệu nào" với "dữ liệu lúc nào" — phần DE thuần không có trong SQL thuần' },
+            { t: 'list', items: [
+              '<b>Idempotency</b>: chạy lại pipeline 1 lần hay 10 lần phải ra cùng kết quả. Đây là lý do <code>DELETE</code> rồi <code>INSERT</code> theo phân vùng an toàn hơn <code>INSERT</code> nối tiếp.',
+              '<b>Incremental load</b>: chỉ xử lý dữ liệu mới thay vì quét cả bảng. Cần cột mốc tin cậy (<code>updated_at</code>) — và cột đó thường <b>không</b> đáng tin bằng bạn tưởng.',
+              '<b>Partition</b>: chia dữ liệu theo ngày/tháng để giảm lượng quét. Lọc trên cột partition là điều kiện sống còn với bảng lớn.',
+              '<b>Late-arriving data</b>: dữ liệu về muộn làm báo cáo hôm qua sai. Thiết kế phải cho phép chạy lại quá khứ.'
+            ] },
+            { t: 'de', h: 'Bốn điểm trên <b>không thể</b> luyện được trong lab này vì lab chỉ có dữ liệu tĩnh một snapshot. Nhưng biết chúng tồn tại sẽ đổi cách bạn viết SQL ngay từ bây giờ: thay vì nghĩ "làm sao ra số đúng", bắt đầu nghĩ "làm sao ra số đúng <i>lần nào cũng vậy</i>".' },
+            { t: 'h', h: '4. Đọc được SQL của người khác — kỹ năng bị đánh giá thấp nhất' },
+            { t: 'p', h: 'Ngày đi làm bạn sẽ đọc SQL nhiều hơn viết. Một CTE 200 dòng không comment là chuyện thường. Học cách <b>đọc từ trong ra</b>: bắt đầu từ CTE gần nhất với bảng gốc, chạy từng CTE một, xem số dòng thay đổi thế nào sau mỗi bước.' },
+            { t: 'list', items: [
+              'Tập thói quen comment <i>vì sao</i> lọc điều kiện đó — xem mục <b>Khung mẫu &amp; comment</b>.',
+              'Đặt tên CTE theo nghĩa nghiệp vụ (<code>completed_orders</code>) chứ không theo kỹ thuật (<code>cte2</code>).',
+              'Mỗi bước biến đổi một việc, đặt tên được — nếu không đặt được tên thì bước đó đang làm quá nhiều.'
+            ] },
+            { t: 'h', h: '5. Ngoài SQL — những thứ sẽ bị hỏi trong phỏng vấn DE' },
+            { t: 'list', items: [
+              '<b>Mô hình dữ liệu</b>: chuẩn hóa (OLTP) vs star schema (OLAP), fact/dimension, slowly changing dimension.',
+              '<b>Storage &amp; file format</b>: Parquet vs CSV, nén, vì sao columnar nhanh hơn cho phân tích.',
+              '<b>Orchestration</b>: Airflow/dbt — DAG, dependency, retry, backfill.',
+              '<b>Chất lượng dữ liệu</b>: test, monitoring, alert khi pipeline ra 0 dòng bất thường.',
+              '<b>Python</b>: pandas/PySpark cho phần biến đổi mà SQL làm không tiện.'
+            ] },
+            { t: 'de', h: 'Đừng học hết cùng lúc. Thứ tự hiệu quả nhất: <b>SQL đúng ngữ nghĩa (lab này)</b> → một orchestration tool → một warehouse thật (BigQuery/Snowflake miễn phí đều có tier) → phần còn lại. Người viết SQL sai ngữ nghĩa mà biết Airflow vẫn tạo ra báo cáo sai, chỉ là tự động hơn.' },
+            { t: 'tip', h: 'Tự đánh giá: nếu bạn giải thích được <b>vì sao</b> lời giải đúng (không chỉ là nó chạy ra số khớp) cho một người khác, và chỉ ra được 2 cách viết sai vẫn cho kết quả "trông hợp lý" — bạn đã sẵn sàng cho phần SQL của công việc DE.' }
           ]
         },
         {
@@ -1649,6 +1812,7 @@ ORDER BY level ASC, employee_id ASC;`
     'l2-10': ['l2-multijoin', 'l3-exists'],
     'l2-11': ['l1-group', 'l2-having'],
     'l2-12': ['l2-having'],
+    'l2-13': ['l2-having', 'l4-dedup'],
 
     'l3-1': ['l3-cte', 'l3-subquery'],
     'l3-2': ['l3-subquery'],
@@ -1660,7 +1824,7 @@ ORDER BY level ASC, employee_id ASC;`
     'l3-8': ['l3-exists'],
     'l3-9': ['l3-null-coalesce', 'l2-multijoin'],
 
-    'l4-1': ['l4-rank'],
+    'l4-1': ['l4-rank', 'l4-de-readiness'],
     'l4-2': ['l4-rank', 'l4-window'],
     'l4-3': ['l4-rank', 'l3-cte'],
     'l4-4': ['l4-lag'],
@@ -1668,9 +1832,12 @@ ORDER BY level ASC, employee_id ASC;`
     'l4-6': ['l4-frame'],
     'l4-7': ['l4-rank', 'l4-dates'],
     'l4-8': ['l4-lag', 'l4-dates'],
-    'l4-9': ['l4-dedup'],
+    'l4-9': ['l4-dedup', 'l4-de-readiness'],
     'l4-10': ['l4-islands', 'l4-cheatsheet'],
-    'l4-11': ['l4-recursive', 'l4-cheatsheet']
+    'l4-11': ['l4-recursive', 'l4-cheatsheet', 'l4-de-readiness'],
+
+    'l5-1': ['l4-de-readiness'],
+    'l5-2': ['l4-de-readiness']
   };
 
   /* Vài query mẫu cho tab Sandbox */

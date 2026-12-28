@@ -24,6 +24,14 @@ async function main() {
   const expected = {};
   for (const ex of DATA.EXERCISES) {
     try {
+      if (ex.pipeline) {
+        // Bài pipeline: chấm state bảng, đáp án là state sau khi chạy lặp
+        const state = CORE.runPipeline(SQL, snapshot, ex.pipeline, ex.solution);
+        expected[ex.id] = state;
+        const names = Object.keys(state);
+        if (!names.length) { console.log(' ✗', ex.id, 'không có bảng để kiểm tra'); errors++; }
+        continue;
+      }
       const res = CORE.runQuery(SQL, snapshot, ex.solution);
       expected[ex.id] = res;
       if (!res.columns.length) {
@@ -41,6 +49,15 @@ async function main() {
   for (const ex of DATA.EXERCISES) {
     const res = expected[ex.id];
     if (!res) continue;
+    if (ex.pipeline) {
+      for (const name of Object.keys(res)) {
+        const st = res[name];
+        console.log(`\n[${ex.id}] ${ex.title}  → bảng ${name} (${st.rows.length} dòng)`);
+        console.log('  cols:', st.columns.join(', '));
+        console.log('       ', st.rows.map(r => JSON.stringify(r)).join('\n        '));
+      }
+      continue;
+    }
     console.log(`\n[${ex.id}] ${ex.title}  (${res.rows.length} dòng, ordered=${ex.ordered})`);
     console.log('  cols:', res.columns.join(', '));
     const show = res.rows.slice(0, 8).map(r => JSON.stringify(r)).join('\n        ');
@@ -100,6 +117,21 @@ async function main() {
   for (const ex of DATA.EXERCISES) {
     const exp = expected[ex.id];
     if (!exp) continue;
+
+    if (ex.pipeline) {
+      // Bài pipeline: so state bảng. Đáp án tự khớp chính nó; thêm 1 dòng -> phải fail.
+      const again = CORE.runPipeline(SQL, snapshot, ex.pipeline, ex.solution);
+      assert(Object.keys(exp).every(k => CORE.compareResults(exp[k], again[k], ex.ordered).equal),
+        ex.id + ' pipeline solution != expected');
+      // script ngây thơ (không xoá trước) phải bị chấm sai -> xác nhận chấm state hoạt động
+      const naive = 'INSERT INTO daily_revenue (revenue_date, total_amount)\n' +
+        'SELECT order_date, SUM(amount) FROM raw_orders GROUP BY order_date;';
+      const naiveState = CORE.runPipeline(SQL, snapshot, ex.pipeline, naive);
+      const detected = Object.keys(exp).some(k => !CORE.compareResults(exp[k], naiveState[k], ex.ordered).equal);
+      assert(detected, ex.id + ' pipeline chưa phát hiện được script không idempotent');
+      continue;
+    }
+
     // tự so với chính mình -> đúng
     assert(CORE.compareResults(exp, CORE.runQuery(SQL, snapshot, ex.solution), ex.ordered).equal,
       ex.id + ' solution != expected');
