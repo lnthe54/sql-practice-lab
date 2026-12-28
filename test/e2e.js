@@ -102,9 +102,20 @@ async function main() {
   console.log('\n[1] Khởi động app qua file://');
   await send('Page.navigate', { url: APP_URL });
   await waitFor("document.querySelectorAll('.ex-item').length === 41 && document.getElementById('loading').classList.contains('hidden')");
-  check(true, 'App khởi động, sidebar có 41 bài');
+
+  console.log('\n[1a] Welcome lần đầu truy cập');
+  check(await evaluate("!document.getElementById('welcomeView').classList.contains('hidden')"), 'Lần đầu mở: hiện trang hướng dẫn');
+  check(await evaluate("document.getElementById('welcomeView').querySelectorAll('.welcome-step').length") === 3, 'Trang hướng dẫn có 3 bước');
+  await evaluate("document.getElementById('gotoSchemaBtn').click()");
+  check(await evaluate("!document.getElementById('pane-schema').classList.contains('hidden')"), 'Nút "Mở Lược đồ" chuyển đúng tab');
+  await evaluate("document.getElementById('gotoBasicsBtn').click()");
+  await waitFor("!document.getElementById('lectureView').classList.contains('hidden')");
+  check(await evaluate("document.getElementById('lectureTitle').textContent.length > 0 && document.querySelector('.lecture-sec.active').dataset.section === 'l1-basics'"), 'Nút "Đọc mục nhập môn" mở đúng mục l1-basics');
+  await evaluate("document.getElementById('gotoFirstExBtn').click()");
+  await waitFor("document.getElementById('welcomeView').classList.contains('hidden')");
+
   check(await evaluate("document.getElementById('exTitle').textContent") === 'Khách hàng đang hoạt động', 'Bài đầu tiên được chọn');
-  check(await evaluate("document.getElementById('expectedMeta').textContent") === '10 dòng × 5 cột', 'Kết quả mong đợi hiển thị 10 dòng × 5 cột');
+  check(await evaluate("document.querySelector('.ex-desc .note') && document.querySelector('.ex-desc .note').textContent.includes('Bảng dùng')"), 'Đề bài có dòng "Bảng dùng"');  check(await evaluate("document.getElementById('expectedMeta').textContent") === '10 dòng × 5 cột', 'Kết quả mong đợi hiển thị 10 dòng × 5 cột');
   check(await evaluate("document.getElementById('progressText').textContent") === '0 / 41 bài', 'Tiến độ ban đầu 0/41');
   check(await evaluate("window.SQLPracticeData.EXERCISES.length") === 41, 'Dữ liệu 41 bài tồn tại trong page');
   await shot('01-initial');
@@ -323,7 +334,7 @@ async function main() {
   check(await evaluate("document.querySelector('.lecture-sec.active') && document.querySelector('.lecture-sec.active').dataset.section === 'l2-antijoin'"), 'Mục đang đọc được đánh dấu trong sidebar');
   check(await evaluate("!!document.getElementById('sec-l2-antijoin') && document.getElementById('sec-l2-antijoin').textContent.includes('Anti-join')"), 'Hiển thị đúng mục Anti-join');
   check(await evaluate("document.querySelectorAll('#lectureContent .lesson-code .tok-kw').length") > 0, 'Ví dụ SQL trong bài giảng có syntax highlighting');
-  check(await evaluate("document.querySelectorAll('.lecture-sec').length") === 24, 'Sidebar bài giảng liệt kê đủ 24 mục');
+  check(await evaluate("document.querySelectorAll('.lecture-sec').length") === 28, 'Sidebar bài giảng liệt kê đủ 28 mục');
   check(await evaluate("document.querySelectorAll('#sec-l2-antijoin .ex-chip').length") === 2, 'Mục bài giảng gắn bài tập liên quan');
   check(await evaluate("document.querySelector('.tab[data-tab=\"lectures\"]').classList.contains('active')"), 'Tab Bài giảng được kích hoạt');
   check(await evaluate("document.getElementById('progressText').textContent") === '4 / 41 bài', 'Đọc bài giảng không làm thay đổi tiến độ');

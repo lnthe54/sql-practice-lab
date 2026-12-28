@@ -16,7 +16,7 @@
     done: new Set(),
     currentId: null,
     activeTab: 'exercises',
-    mainView: 'exercise',
+    mainView: 'welcome',
     currentLecture: null,
     lectureSection: null,
     sectionIndex: {},
@@ -220,6 +220,7 @@
   /* ---------------- DOM refs ---------------- */
   const els = {
     loading: $('loading'),
+    welcomeView: $('welcomeView'),
     exerciseView: $('exerciseView'),
     sandboxView: $('sandboxView'),
     lectureView: $('lectureView'),
@@ -419,9 +420,14 @@
   /* ---------------- schema pane ---------------- */
   function renderSchemaPane() {
     els.schemaList.innerHTML = '';
+    const hint = document.createElement('p');
+    hint.className = 'pane-hint';
+    hint.innerHTML = 'Bấm vào tên bảng để mở/đóng. Cột <b>Mô tả</b> cho biết ý nghĩa và các giá trị hợp lệ — cột nào có thể NULL cũng ghi rõ.';
+    els.schemaList.appendChild(hint);
     for (const t of DATA.TABLES) {
       const card = document.createElement('details');
       card.className = 'schema-card';
+      card.open = t === DATA.TABLES[0];
 
       const summary = document.createElement('summary');
       const name = document.createElement('span');
@@ -453,7 +459,6 @@
       sampleLabel.className = 'schema-sample-label';
       sampleLabel.textContent = '5 dòng mẫu';
       body.appendChild(sampleLabel);
-
       const sampleWrap = document.createElement('div');
       sampleWrap.className = 'table-wrap';
       try {
@@ -502,6 +507,7 @@
 
   function showMainView(view) {
     state.mainView = view;
+    els.welcomeView.classList.toggle('hidden', view !== 'welcome');
     els.exerciseView.classList.toggle('hidden', view !== 'exercise');
     els.lectureView.classList.toggle('hidden', view !== 'lecture');
     els.sandboxView.classList.toggle('hidden', view !== 'sandbox');
@@ -1144,6 +1150,17 @@
 
     els.lectureBackBtn.addEventListener('click', function () { setTab('exercises'); });
 
+    $('gotoBasicsBtn').addEventListener('click', function () { openLecture('l1', 'l1-basics'); });
+    $('gotoSchemaBtn').addEventListener('click', function () {
+      setTab('schema');
+      window.scrollTo({ top: 0 });
+    });
+    $('gotoFirstExBtn').addEventListener('click', function () { selectExercise('l1-1'); });
+    $('welcomeBtn').addEventListener('click', function () {
+      showMainView('welcome');
+      window.scrollTo({ top: 0 });
+    });
+
     els.lessonBtn.addEventListener('click', function () {
       const ex = currentExercise();
       if (!ex) return;
@@ -1245,6 +1262,13 @@
       els.loading.classList.add('hidden');
 
       const last = loadString('last');
+      const hasVisited = loadString('visited') === '1';
+      if (!hasVisited) {
+        saveString('visited', '1');
+        showMainView('welcome');
+        window.scrollTo({ top: 0 });
+        return;
+      }
       const startId = DATA.EXERCISES.some(function (e) { return e.id === last; })
         ? last : DATA.EXERCISES[0].id;
       selectExercise(startId);

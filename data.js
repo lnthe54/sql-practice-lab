@@ -286,7 +286,7 @@ INSERT INTO user_events (event_id, user_id, event_type, event_time, page) VALUES
         ['last_name', 'TEXT', 'Họ'],
         ['email', 'TEXT', 'Email'],
         ['city', 'TEXT', 'Thành phố (có thể NULL)'],
-        ['country', 'TEXT', 'Quốc gia'],
+        ['country', 'TEXT', 'Vietnam / Japan / Thailand'],
         ['signup_date', 'TEXT', 'Ngày đăng ký (YYYY-MM-DD)'],
         ['is_active', 'INTEGER', '1 = đang hoạt động, 0 = ngừng']
       ]
@@ -310,7 +310,7 @@ INSERT INTO user_events (event_id, user_id, event_type, event_time, page) VALUES
         ['order_id', 'INTEGER', 'Khóa chính'],
         ['customer_id', 'INTEGER', 'FK → customers (có thể NULL = khách vãng lai)'],
         ['order_date', 'TEXT', 'Ngày đặt (YYYY-MM-DD)'],
-        ['status', 'TEXT', 'completed / pending / cancelled / returned'],
+        ['status', 'TEXT', 'completed (30) / pending (2) / cancelled (3) / returned (3)'],
         ['shipping_fee', 'REAL', 'Phí ship (có thể NULL)']
       ]
     },
@@ -323,7 +323,7 @@ INSERT INTO user_events (event_id, user_id, event_type, event_time, page) VALUES
         ['product_id', 'INTEGER', 'FK → products'],
         ['quantity', 'INTEGER', 'Số lượng'],
         ['unit_price', 'REAL', 'Giá tại thời điểm bán'],
-        ['discount', 'REAL', 'Giảm giá theo % (0, 5, 10, 15)']
+        ['discount', 'REAL', 'Giảm giá theo % — chỉ có 0, 5, 10, 15']
       ]
     },
     {
@@ -335,7 +335,7 @@ INSERT INTO user_events (event_id, user_id, event_type, event_time, page) VALUES
         ['payment_date', 'TEXT', 'Ngày thanh toán'],
         ['amount', 'REAL', 'Số tiền'],
         ['method', 'TEXT', 'credit_card / bank_transfer / ewallet / cod'],
-        ['status', 'TEXT', 'success / failed / pending']
+        ['status', 'TEXT', 'success / failed']
       ]
     },
     {
@@ -346,7 +346,7 @@ INSERT INTO user_events (event_id, user_id, event_type, event_time, page) VALUES
         ['first_name', 'TEXT', 'Tên'],
         ['last_name', 'TEXT', 'Họ'],
         ['manager_id', 'INTEGER', 'FK → employees.employee_id (NULL = CEO)'],
-        ['department', 'TEXT', 'Phòng ban'],
+        ['department', 'TEXT', 'Management / Engineering / Data / Analytics'],
         ['salary', 'INTEGER', 'Lương tháng (USD)'],
         ['hire_date', 'TEXT', 'Ngày vào làm']
       ]
@@ -386,6 +386,7 @@ INSERT INTO user_events (event_id, user_id, event_type, event_time, page) VALUES
       topics: ['WHERE', 'ORDER BY'],
       ordered: true,
       description: `<p>Liệt kê các khách hàng <b>đang hoạt động</b> (<code>is_active = 1</code>).</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name, email, signup_date</code>; sắp xếp theo <code>signup_date</code> giảm dần, nếu trùng thì <code>customer_id</code> tăng dần.</p>`,
       hint: 'Dùng <code>WHERE is_active = 1</code> để lọc. Sắp xếp: <code>ORDER BY signup_date DESC, customer_id ASC</code>.',
       solution: `SELECT customer_id, first_name, last_name, email, signup_date
@@ -400,6 +401,7 @@ ORDER BY signup_date DESC, customer_id ASC;`
       topics: ['WHERE', 'AND', 'ORDER BY'],
       ordered: true,
       description: `<p>Tìm các sản phẩm thuộc danh mục <code>Electronics</code> có giá lớn hơn 100.</p>
+<p class="note"><b>Bảng dùng:</b> <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>product_id, product_name, unit_price</code>; sắp xếp theo <code>unit_price</code> giảm dần.</p>`,
       hint: 'Kết hợp 2 điều kiện bằng <code>AND</code>. Chuỗi trong SQL đặt trong nháy đơn: <code>\'Electronics\'</code>.',
       solution: `SELECT product_id, product_name, unit_price
@@ -414,6 +416,7 @@ ORDER BY unit_price DESC;`
       topics: ['WHERE', 'date range'],
       ordered: true,
       description: `<p>Lấy các đơn hàng được đặt trong <b>tháng 1 năm 2024</b>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>order_id, customer_id, order_date, status</code>; sắp xếp theo <code>order_date</code> tăng dần, rồi <code>order_id</code> tăng dần.</p>
 <p class="note">Gợi ý nghề: lọc theo khoảng <code>&gt;= '2024-01-01' AND &lt; '2024-02-01'</code> an toàn hơn dùng <code>BETWEEN</code> với cột ngày.</p>`,
       hint: 'Dùng khoảng nửa mở: <code>order_date >= \'2024-01-01\' AND order_date < \'2024-02-01\'</code>.',
@@ -429,6 +432,7 @@ ORDER BY order_date ASC, order_id ASC;`
       topics: ['ORDER BY', 'LIMIT'],
       ordered: true,
       description: `<p>Tìm 5 sản phẩm có số lượng tồn kho (<code>stock_qty</code>) thấp nhất.</p>
+<p class="note"><b>Bảng dùng:</b> <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>product_id, product_name, stock_qty</code>; sắp xếp <code>stock_qty</code> tăng dần, nếu bằng nhau thì <code>product_id</code> tăng dần.</p>`,
       hint: 'Sắp xếp tăng dần rồi cắt bằng <code>LIMIT 5</code>. Luôn thêm cột tie-breaker để kết quả không "nhảy" giữa các lần chạy.',
       solution: `SELECT product_id, product_name, stock_qty
@@ -443,6 +447,7 @@ LIMIT 5;`
       topics: ['GROUP BY', 'COUNT'],
       ordered: true,
       description: `<p>Đếm số khách hàng ở mỗi quốc gia.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>country, customer_count</code>; sắp xếp theo <code>customer_count</code> giảm dần, nếu bằng thì <code>country</code> tăng dần.</p>`,
       hint: '<code>GROUP BY country</code> rồi dùng <code>COUNT(*)</code> (hoặc <code>COUNT(customer_id)</code>).',
       solution: `SELECT country, COUNT(*) AS customer_count
@@ -457,6 +462,7 @@ ORDER BY customer_count DESC, country ASC;`
       topics: ['IS NULL'],
       ordered: false,
       description: `<p>Tìm khách hàng có <code>city</code> bị thiếu (NULL).</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name, city</code>.</p>`,
       hint: 'Đừng dùng <code>city = NULL</code> — trong SQL phải viết <code>city IS NULL</code>.',
       solution: `SELECT customer_id, first_name, last_name, city
@@ -470,6 +476,7 @@ WHERE city IS NULL;`
       topics: ['GROUP BY', 'COUNT'],
       ordered: true,
       description: `<p>Đếm số đơn hàng theo từng <code>status</code>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>status, order_count</code>; sắp xếp theo <code>order_count</code> giảm dần, nếu bằng thì <code>status</code> tăng dần.</p>`,
       hint: '<code>GROUP BY status</code> + <code>COUNT(*)</code>.',
       solution: `SELECT status, COUNT(*) AS order_count
@@ -484,6 +491,7 @@ ORDER BY order_count DESC, status ASC;`
       topics: ['GROUP BY', 'MIN', 'MAX', 'AVG', 'ROUND'],
       ordered: true,
       description: `<p>Với mỗi danh mục sản phẩm, tính số sản phẩm và giá nhỏ nhất / trung bình / lớn nhất.</p>
+<p class="note"><b>Bảng dùng:</b> <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>category, product_count, min_price, avg_price, max_price</code>; <code>avg_price</code> làm tròn 2 chữ số (<code>ROUND(..., 2)</code>); sắp xếp theo <code>category</code> tăng dần.</p>`,
       hint: 'Dùng <code>MIN(unit_price)</code>, <code>AVG(unit_price)</code>, <code>MAX(unit_price)</code> và <code>ROUND(AVG(unit_price), 2)</code>.',
       solution: `SELECT category,
@@ -502,6 +510,7 @@ ORDER BY category ASC;`
       topics: ['strftime', 'WHERE'],
       ordered: true,
       description: `<p>Liệt kê khách hàng có <code>signup_date</code> rơi vào năm 2024.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name, signup_date</code>; sắp xếp theo <code>signup_date</code> tăng dần.</p>
 <p class="note">Gợi ý nghề: nên lọc theo khoảng ngày (<code>&gt;= '2024-01-01' AND &lt; '2025-01-01'</code>) để tận dụng index; dùng <code>strftime</code> khi cần trích xuất tháng/năm.</p>`,
       hint: '<code>strftime(\'%Y\', signup_date) = \'2024\'</code> hoặc lọc theo khoảng ngày.',
@@ -519,6 +528,7 @@ ORDER BY signup_date ASC;`
       topics: ['INNER JOIN', 'LIMIT', 'string concat'],
       ordered: true,
       description: `<p>Lấy 10 đơn hàng mới nhất, kèm họ tên khách hàng. Lưu ý: đơn của khách vãng lai (<code>customer_id</code> NULL) sẽ không xuất hiện vì không join được với bảng <code>customers</code>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>order_id, order_date, customer_name, status</code> — trong đó <code>customer_name</code> = <code>first_name || ' ' || last_name</code>; sắp xếp <code>order_date</code> giảm dần, rồi <code>order_id</code> giảm dần.</p>`,
       hint: 'Đặt alias cho bảng (<code>orders o</code>, <code>customers c</code>) và nối: <code>JOIN customers c ON c.customer_id = o.customer_id</code>. Nối chuỗi bằng <code>||</code>.',
       solution: `SELECT o.order_id,
@@ -537,6 +547,7 @@ LIMIT 10;`
       topics: ['LEFT JOIN', 'COUNT', 'GROUP BY'],
       ordered: true,
       description: `<p>Đếm số đơn hàng của <b>mọi</b> khách hàng — khách chưa từng mua thì vẫn phải xuất hiện với số đơn = 0.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name, order_count</code>; sắp xếp <code>order_count</code> giảm dần, rồi <code>customer_id</code> tăng dần.</p>`,
       hint: 'Dùng <code>LEFT JOIN</code>. Quan trọng: đếm <code>COUNT(o.order_id)</code> chứ không phải <code>COUNT(*)</code> — <code>COUNT(*) </code> sẽ đếm cả dòng NULL của khách không có đơn.',
       solution: `SELECT c.customer_id, c.first_name, c.last_name,
@@ -553,6 +564,7 @@ ORDER BY order_count DESC, c.customer_id ASC;`
       topics: ['GROUP BY', 'SUM', 'ROUND'],
       ordered: true,
       description: `<p>Tính doanh thu của mỗi đơn hàng từ <code>order_items</code>:</p>
+<p class="note"><b>Bảng dùng:</b> <code>order_items</code></p>
 <p class="formula">doanh thu = quantity × unit_price × (1 − discount / 100)</p>
 <p class="req"><b>Đầu ra:</b> <code>order_id, revenue</code> — <code>revenue</code> làm tròn 2 chữ số. Sắp xếp <code>revenue</code> giảm dần, rồi <code>order_id</code> tăng dần. Tính trên tất cả đơn (mọi trạng thái).</p>`,
       hint: 'Chú ý chia cho <code>100.0</code> (số thực) thay vì <code>100</code> để tránh chia số nguyên. Bọc công thức trong <code>SUM(...)</code> và <code>ROUND(..., 2)</code>.',
@@ -569,6 +581,7 @@ ORDER BY revenue DESC, order_id ASC;`
       topics: ['JOIN', 'SUM', 'ORDER BY', 'LIMIT'],
       ordered: true,
       description: `<p>Tìm 5 sản phẩm có tổng số lượng bán ra lớn nhất (tính trên mọi <code>order_items</code>, mọi trạng thái đơn).</p>
+<p class="note"><b>Bảng dùng:</b> <code>order_items</code>, <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>product_id, product_name, total_quantity</code>; sắp xếp <code>total_quantity</code> giảm dần, nếu bằng nhau thì <code>product_id</code> tăng dần.</p>`,
       hint: 'Join <code>order_items</code> với <code>products</code> để lấy tên, <code>GROUP BY</code> theo sản phẩm, dùng <code>SUM(oi.quantity)</code>.',
       solution: `SELECT p.product_id, p.product_name, SUM(oi.quantity) AS total_quantity
@@ -585,6 +598,7 @@ LIMIT 5;`
       topics: ['multi JOIN', 'filter before aggregate'],
       ordered: true,
       description: `<p>Tính tổng doanh thu hàng hóa theo từng danh mục sản phẩm, <b>chỉ tính các đơn có status = 'completed'</b>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>order_items</code>, <code>orders</code>, <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>category, total_revenue</code> (làm tròn 2 chữ số); sắp xếp <code>total_revenue</code> giảm dần, rồi <code>category</code> tăng dần.</p>`,
       hint: 'Nối 3 bảng: <code>order_items → orders → products</code>. Lọc <code>WHERE o.status = \'completed\'</code> TRƯỚC khi <code>GROUP BY</code>.',
       solution: `SELECT p.category,
@@ -603,6 +617,7 @@ ORDER BY total_revenue DESC, p.category ASC;`
       topics: ['LEFT JOIN', 'anti-join', 'IS NULL'],
       ordered: true,
       description: `<p>Tìm những khách hàng <b>chưa từng có đơn hàng nào</b>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name</code>; sắp xếp <code>customer_id</code> tăng dần.</p>`,
       hint: 'Kỹ thuật anti-join: <code>LEFT JOIN orders</code> rồi lọc <code>WHERE o.order_id IS NULL</code>. (Cũng có thể dùng <code>NOT EXISTS</code>.)',
       solution: `SELECT c.customer_id, c.first_name, c.last_name
@@ -618,6 +633,7 @@ ORDER BY c.customer_id ASC;`
       topics: ['HAVING', 'GROUP BY'],
       ordered: true,
       description: `<p>Tìm những khách hàng có <b>từ 3 đơn completed trở lên</b>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name, completed_orders</code>; sắp xếp <code>completed_orders</code> giảm dần, rồi <code>customer_id</code> tăng dần.</p>`,
       hint: 'Lọc trạng thái trong <code>WHERE</code>, gom nhóm bằng <code>GROUP BY</code>, rồi lọc nhóm bằng <code>HAVING COUNT(*) >= 3</code>.',
       solution: `SELECT c.customer_id, c.first_name, c.last_name,
@@ -636,6 +652,7 @@ ORDER BY completed_orders DESC, c.customer_id ASC;`
       topics: ['strftime', 'GROUP BY', 'JOIN'],
       ordered: true,
       description: `<p>Tính doanh thu hàng hóa theo từng tháng trong năm 2024, chỉ tính đơn <code>completed</code>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>order_items</code>, <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>month</code> (định dạng <code>'YYYY-MM'</code>), <code>revenue</code> (làm tròn 2 chữ số); sắp xếp <code>month</code> tăng dần.</p>`,
       hint: 'Dùng <code>strftime(\'%Y-%m\', o.order_date) AS month</code> và <code>GROUP BY month</code>.',
       solution: `SELECT strftime('%Y-%m', o.order_date) AS month,
@@ -655,6 +672,7 @@ ORDER BY month ASC;`
       topics: ['LEFT JOIN', 'anti-join'],
       ordered: false,
       description: `<p>Tìm các sản phẩm <b>chưa từng xuất hiện</b> trong bất kỳ <code>order_items</code> nào.</p>
+<p class="note"><b>Bảng dùng:</b> <code>products</code>, <code>order_items</code></p>
 <p class="req"><b>Đầu ra:</b> <code>product_id, product_name</code>.</p>`,
       hint: 'Lại là anti-join: <code>products LEFT JOIN order_items</code> rồi lọc <code>WHERE oi.order_item_id IS NULL</code>.',
       solution: `SELECT p.product_id, p.product_name
@@ -669,6 +687,7 @@ WHERE oi.order_item_id IS NULL;`
       topics: ['multi JOIN', 'DISTINCT'],
       ordered: true,
       description: `<p>Liệt kê (không trùng) những khách hàng đã từng mua ít nhất 1 sản phẩm thuộc danh mục <code>Books</code> — tính cả mọi trạng thái đơn hàng.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code>, <code>order_items</code>, <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name</code>; sắp xếp <code>customer_id</code> tăng dần, mỗi khách chỉ xuất hiện 1 lần.</p>`,
       hint: 'Nối <code>customers → orders → order_items → products</code>. Vì một khách có thể mua nhiều sách, cần <code>DISTINCT</code> (hoặc <code>EXISTS</code>).',
       solution: `SELECT DISTINCT c.customer_id, c.first_name, c.last_name
@@ -686,6 +705,7 @@ ORDER BY c.customer_id ASC;`
       topics: ['WHERE', 'GROUP BY', 'SUM'],
       ordered: true,
       description: `<p>Với các giao dịch thanh toán <b>thành công</b> (<code>status = 'success'</code>), thống kê theo phương thức thanh toán.</p>
+<p class="note"><b>Bảng dùng:</b> <code>payments</code></p>
 <p class="req"><b>Đầu ra:</b> <code>method, payment_count, total_amount</code> (làm tròn 2 chữ số); sắp xếp <code>total_amount</code> giảm dần, nếu bằng thì <code>method</code> tăng dần.</p>`,
       hint: 'Lọc <code>WHERE status = \'success\'</code> rồi <code>GROUP BY method</code>. Đừng quên <code>COUNT(*)</code> đếm số giao dịch.',
       solution: `SELECT method,
@@ -703,6 +723,7 @@ ORDER BY total_amount DESC, method ASC;`
       topics: ['GROUP BY', 'HAVING'],
       ordered: true,
       description: `<p>Tìm các đơn hàng được thanh toán thành nhiều lần (có nhiều hơn 1 bản ghi trong bảng <code>payments</code>).</p>
+<p class="note"><b>Bảng dùng:</b> <code>payments</code></p>
 <p class="req"><b>Đầu ra:</b> <code>order_id, payment_count, total_paid</code> (làm tròn 2 chữ số); sắp xếp <code>order_id</code> tăng dần.</p>`,
       hint: '<code>GROUP BY order_id HAVING COUNT(*) > 1</code>.',
       solution: `SELECT order_id,
@@ -722,6 +743,7 @@ ORDER BY order_id ASC;`
       topics: ['CTE', 'subquery', 'AVG'],
       ordered: true,
       description: `<p>Tìm những khách hàng có tổng chi tiêu (tính trên các đơn <code>completed</code>) <b>lớn hơn mức trung bình</b> của tất cả khách hàng có phát sinh chi tiêu.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code>, <code>order_items</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name, total_spent</code> (làm tròn 2 chữ số); sắp xếp <code>total_spent</code> giảm dần, rồi <code>customer_id</code> tăng dần.</p>
 <p class="note">Chỉ xét các khách hàng có trong bảng <code>customers</code> (bỏ qua đơn guest có <code>customer_id</code> NULL).</p>`,
       hint: 'Bước 1: CTE tính tổng chi tiêu mỗi khách. Bước 2: lọc <code>WHERE total_spent > (SELECT AVG(total_spent) FROM ...)</code>.',
@@ -747,6 +769,7 @@ ORDER BY total_spent DESC, customer_id ASC;`
       topics: ['correlated subquery', 'window alt'],
       ordered: true,
       description: `<p>Tìm các sản phẩm có <code>unit_price</code> lớn hơn giá trung bình <b>của chính danh mục đó</b>, kèm giá trung bình của danh mục.</p>
+<p class="note"><b>Bảng dùng:</b> <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>product_id, product_name, category, unit_price, category_avg</code> (<code>category_avg</code> làm tròn 2 chữ số); sắp xếp <code>category</code> tăng dần, rồi <code>unit_price</code> giảm dần.</p>`,
       hint: 'Dùng correlated subquery: <code>(SELECT AVG(p2.unit_price) FROM products p2 WHERE p2.category = p.category)</code> — vừa để lọc vừa để hiển thị. Cách khác: <code>AVG(unit_price) OVER (PARTITION BY category)</code> trong CTE.',
       solution: `SELECT p.product_id, p.product_name, p.category, p.unit_price,
@@ -764,6 +787,7 @@ ORDER BY p.category ASC, p.unit_price DESC;`
       topics: ['INTERSECT'],
       ordered: true,
       description: `<p>Tìm những khách hàng có ít nhất 1 đơn <code>completed</code> ở <b>cả quý 1 và quý 2 năm 2024</b>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name</code>; sắp xếp <code>customer_id</code> tăng dần.</p>`,
       hint: 'Viết 2 truy vấn giống nhau (mỗi quý 1 truy vấn) rồi nối bằng <code>INTERSECT</code>. Q1: <code>&gt;= \'2024-01-01\' AND &lt; \'2024-04-01\'</code>.',
       solution: `SELECT c.customer_id AS customer_id, c.first_name, c.last_name
@@ -786,6 +810,7 @@ ORDER BY customer_id ASC;`
       topics: ['EXCEPT'],
       ordered: true,
       description: `<p>Tìm những khách hàng có đơn <code>completed</code> ở <b>quý 1/2024 nhưng KHÔNG có</b> đơn <code>completed</code> nào ở quý 2/2024.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name</code>; sắp xếp <code>customer_id</code> tăng dần.</p>`,
       hint: 'Dùng <code>EXCEPT</code> giữa tập khách Q1 và tập khách Q2 (hoặc <code>NOT EXISTS</code>).',
       solution: `SELECT c.customer_id AS customer_id, c.first_name, c.last_name
@@ -808,6 +833,7 @@ ORDER BY customer_id ASC;`
       topics: ['CASE WHEN', 'GROUP BY'],
       ordered: true,
       description: `<p>Phân loại sản phẩm theo khoảng giá và đếm số sản phẩm mỗi nhóm:</p>
+<p class="note"><b>Bảng dùng:</b> <code>products</code></p>
 <ul><li><code>Budget</code>: <code>unit_price &lt; 50</code></li><li><code>Mid</code>: <code>50 &lt;= unit_price &lt; 150</code></li><li><code>Premium</code>: <code>unit_price &gt;= 150</code></li></ul>
 <p class="req"><b>Đầu ra:</b> <code>price_tier, product_count</code>; sắp xếp <code>price_tier</code> tăng dần (theo alphabet).</p>`,
       hint: 'Tạo cột phân loại bằng <code>CASE WHEN ... THEN ... ELSE ... END</code>, rồi <code>GROUP BY</code> theo alias đó (SQLite cho phép).',
@@ -828,6 +854,7 @@ ORDER BY price_tier ASC;`
       topics: ['CTE', 'CASE WHEN', 'conditional aggregate'],
       ordered: true,
       description: `<p>Với mỗi khách hàng có <b>từ 2 đơn trở lên</b>, tính tổng số đơn, số đơn <code>completed</code> và tỷ lệ hoàn tất.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, full_name, total_orders, completed_orders, completion_rate</code> — <code>full_name</code> = <code>first_name || ' ' || last_name</code>, <code>completion_rate</code> = completed_orders / total_orders làm tròn 2 chữ số; sắp xếp <code>completion_rate</code> giảm dần, rồi <code>customer_id</code> tăng dần.</p>
 <p class="note">Bỏ qua đơn guest (<code>customer_id IS NULL</code>).</p>`,
       hint: 'Trong CTE: <code>SUM(CASE WHEN status = \'completed\' THEN 1 ELSE 0 END)</code>. Chú ý nhân tử số với <code>1.0</code> để có phép chia số thực: <code>ROUND(completed * 1.0 / total, 2)</code>.',
@@ -856,6 +883,7 @@ ORDER BY completion_rate DESC, c.customer_id ASC;`
       topics: ['CASE WHEN', 'pivot', 'strftime'],
       ordered: true,
       description: `<p>Với dữ liệu năm 2024, tạo báo cáo mỗi tháng gồm 3 cột doanh thu hàng hóa:</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>order_items</code></p>
 <ul><li><code>completed_revenue</code>: đơn <code>completed</code></li>
 <li><code>pending_revenue</code>: đơn <code>pending</code></li>
 <li><code>lost_revenue</code>: đơn <code>cancelled</code> hoặc <code>returned</code></li></ul>
@@ -878,6 +906,7 @@ ORDER BY month ASC;`
       topics: ['EXISTS', 'subquery'],
       ordered: true,
       description: `<p>Tìm những khách hàng đã từng có ít nhất 1 đơn hàng ở trạng thái <code>cancelled</code> hoặc <code>returned</code>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>customers</code>, <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, first_name, last_name</code>; sắp xếp <code>customer_id</code> tăng dần.</p>`,
       hint: 'Dùng <code>WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id AND o.status IN (\'cancelled\', \'returned\'))</code>. So sánh: <code>EXISTS</code> tự dừng khi gặp dòng đầu tiên, hợp lý hơn <code>JOIN + DISTINCT</code> ở nhiều hệ quản trị.',
       solution: `SELECT c.customer_id, c.first_name, c.last_name
@@ -897,6 +926,7 @@ ORDER BY c.customer_id ASC;`
       topics: ['JOIN', 'COALESCE', 'NULL handling'],
       ordered: true,
       description: `<p>Với các đơn <code>completed</code> năm 2024, tính: tiền hàng, phí ship (NULL coi là 0) và tổng cộng.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>order_items</code></p>
 <p class="req"><b>Đầu ra:</b> <code>order_id, goods_amount, shipping_fee, grand_total</code> — các cột tiền làm tròn 2 chữ số; <code>grand_total = goods_amount + shipping_fee</code>; sắp xếp <code>grand_total</code> giảm dần, rồi <code>order_id</code> tăng dần.</p>`,
       hint: 'Dùng <code>COALESCE(o.shipping_fee, 0)</code>. Nhớ đưa <code>o.shipping_fee</code> vào <code>GROUP BY</code> (hoặc bọc <code>COALESCE</code>) vì nó không nằm trong hàm tổng hợp.',
       solution: `SELECT o.order_id,
@@ -920,6 +950,7 @@ ORDER BY grand_total DESC, o.order_id ASC;`
       topics: ['ROW_NUMBER', 'CTE', 'top-N per group'],
       ordered: true,
       description: `<p>Trong mỗi danh mục, lấy ra <b>1 sản phẩm có giá cao nhất</b>. Nếu trùng giá, chọn sản phẩm có <code>product_id</code> nhỏ hơn.</p>
+<p class="note"><b>Bảng dùng:</b> <code>products</code></p>
 <p class="req"><b>Đầu ra:</b> <code>product_id, product_name, category, unit_price</code>; sắp xếp <code>category</code> tăng dần.</p>`,
       hint: 'Đánh số trong từng nhóm: <code>ROW_NUMBER() OVER (PARTITION BY category ORDER BY unit_price DESC, product_id ASC)</code> trong CTE, sau đó lọc <code>WHERE rn = 1</code>.',
       solution: `WITH ranked AS (
@@ -940,6 +971,7 @@ ORDER BY category ASC;`
       topics: ['DENSE_RANK', 'window'],
       ordered: true,
       description: `<p>Xếp hạng nhân viên theo <code>salary</code> giảm dần <b>trong từng phòng ban</b>. Hai người cùng lương phải có cùng hạng, và hạng kế tiếp <b>không bị nhảy số</b> (dùng <code>DENSE_RANK</code>, không phải <code>RANK</code>).</p>
+<p class="note"><b>Bảng dùng:</b> <code>employees</code></p>
 <p class="req"><b>Đầu ra:</b> <code>employee_id, full_name, department, salary, salary_rank</code> (<code>full_name</code> = <code>first_name || ' ' || last_name</code>); sắp xếp <code>department</code> tăng dần, <code>salary_rank</code> tăng dần, <code>employee_id</code> tăng dần.</p>`,
       hint: '<code>DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC)</code>. Thử đổi sang <code>RANK()</code> để thấy sự khác biệt: phòng Data có 2 người cùng lương 2400.',
       solution: `SELECT employee_id,
@@ -957,6 +989,7 @@ ORDER BY department ASC, salary_rank ASC, employee_id ASC;`
       topics: ['DENSE_RANK', 'CTE', 'window on aggregate'],
       ordered: true,
       description: `<p>Tính tổng chi tiêu của từng khách (chỉ đơn <code>completed</code>) và xếp hạng toàn bộ khách hàng theo tổng chi tiêu giảm dần bằng <code>DENSE_RANK</code>.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>order_items</code>, <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, full_name, total_spent, spend_rank</code> (<code>total_spent</code> làm tròn 2 chữ số); sắp xếp <code>spend_rank</code> tăng dần, rồi <code>customer_id</code> tăng dần.</p>`,
       hint: 'CTE gom nhóm khách → join <code>customers</code> để lấy tên → áp <code>DENSE_RANK() OVER (ORDER BY total_spent DESC)</code> ở truy vấn ngoài.',
       solution: `WITH spend AS (
@@ -983,6 +1016,7 @@ ORDER BY spend_rank ASC, c.customer_id ASC;`
       topics: ['LAG', 'CTE', 'growth %'],
       ordered: true,
       description: `<p>Tính tăng trưởng doanh thu tháng sau so với tháng trước (MoM) cho các đơn <code>completed</code> năm 2024.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>order_items</code></p>
 <p class="req"><b>Đầu ra:</b> <code>month</code> ('YYYY-MM'), <code>revenue</code>, <code>prev_month_revenue</code>, <code>mom_growth_pct</code> = (revenue − prev) / prev × 100. Các cột số làm tròn 2 chữ số; tháng đầu tiên không có tháng trước nên <code>prev_month_revenue</code> và <code>mom_growth_pct</code> để NULL. Sắp xếp <code>month</code> tăng dần.</p>`,
       hint: 'CTE tính doanh thu mỗi tháng; dùng <code>LAG(revenue) OVER (ORDER BY month)</code> để lấy tháng trước. Chú ý nhân <code>100.0</code> để tránh chia nguyên.',
       solution: `WITH monthly AS (
@@ -1010,6 +1044,7 @@ ORDER BY month ASC;`
       topics: ['SUM OVER', 'window frame'],
       ordered: true,
       description: `<p>Tính doanh thu <code>completed</code> theo tháng năm 2024 và cột <b>doanh thu lũy kế</b> từ đầu năm đến hết tháng đó.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>order_items</code></p>
 <p class="req"><b>Đầu ra:</b> <code>month</code> ('YYYY-MM'), <code>revenue</code>, <code>cumulative_revenue</code> (làm tròn 2 chữ số); sắp xếp <code>month</code> tăng dần.</p>`,
       hint: '<code>SUM(revenue) OVER (ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>. Viết rõ frame cho an toàn — mặc định phụ thuộc hệ quản trị.',
       solution: `WITH monthly AS (
@@ -1036,6 +1071,7 @@ ORDER BY month ASC;`
       topics: ['AVG OVER', 'window frame'],
       ordered: true,
       description: `<p>Tính doanh thu <code>completed</code> theo tháng năm 2024 và <b>trung bình động 3 tháng</b>: trung bình doanh thu từ tháng hiện tại và 2 tháng liền trước (các tháng đầu năm chưa đủ 3 tháng thì lấy trung bình số tháng hiện có).</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>order_items</code></p>
 <p class="req"><b>Đầu ra:</b> <code>month</code> ('YYYY-MM'), <code>revenue</code>, <code>moving_avg_3m</code> (làm tròn 2 chữ số); sắp xếp <code>month</code> tăng dần.</p>`,
       hint: '<code>AVG(revenue) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)</code>.',
       solution: `WITH monthly AS (
@@ -1062,6 +1098,7 @@ ORDER BY month ASC;`
       topics: ['ROW_NUMBER', 'julianday', 'CTE'],
       ordered: true,
       description: `<p>Với mỗi khách hàng đã từng đặt hàng, tìm <b>đơn hàng đầu tiên</b> (mọi trạng thái) và số ngày từ lúc đăng ký đến ngày đặt đơn đầu tiên đó.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code>, <code>customers</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, full_name, first_order_id, first_order_date, days_since_signup</code> — <code>full_name</code> = <code>first_name || ' ' || last_name</code>; <code>days_since_signup</code> là số ngày nguyên; sắp xếp <code>customer_id</code> tăng dần. Khách chưa từng đặt hàng không xuất hiện.</p>`,
       hint: 'Trong CTE: <code>ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date ASC, order_id ASC)</code>, lọc <code>rn = 1</code>. Tính ngày: <code>CAST(julianday(order_date) - julianday(signup_date) AS INTEGER)</code>.',
       solution: `WITH first_orders AS (
@@ -1090,6 +1127,7 @@ ORDER BY c.customer_id ASC;`
       topics: ['LAG', 'PARTITION BY', 'date diff'],
       ordered: true,
       description: `<p>Với các đơn <code>completed</code> năm 2024 (có <code>customer_id</code>), tính số ngày kể từ đơn <code>completed</code> liền trước của cùng khách hàng (chỉ xét các đơn <code>completed</code> trong năm 2024). Đơn đầu tiên của khách sẽ có <code>prev_order_date</code> và <code>days_since_prev_order</code> là NULL.</p>
+<p class="note"><b>Bảng dùng:</b> <code>orders</code></p>
 <p class="req"><b>Đầu ra:</b> <code>customer_id, order_id, order_date, prev_order_date, days_since_prev_order</code>; sắp xếp <code>customer_id</code>, <code>order_date</code>, <code>order_id</code> tăng dần.</p>`,
       hint: '<code>LAG(o.order_date) OVER (PARTITION BY o.customer_id ORDER BY o.order_date, o.order_id)</code>. Ngày: <code>CAST(julianday(order_date) - julianday(prev_order_date) AS INTEGER)</code>.',
       solution: `WITH completed_orders AS (
@@ -1114,6 +1152,7 @@ ORDER BY customer_id ASC, order_date ASC, order_id ASC;`
       topics: ['ROW_NUMBER', 'dedup'],
       ordered: true,
       description: `<p>Bảng <code>user_events</code> bị trùng dữ liệu khi ingest: có những bản ghi cùng <code>(user_id, event_type, event_time)</code>. Viết truy vấn <b>khử trùng lặp</b>: mỗi bộ ba <code>(user_id, event_type, event_time)</code> chỉ giữ lại bản ghi có <code>event_id</code> nhỏ nhất.</p>
+<p class="note"><b>Bảng dùng:</b> <code>user_events</code></p>
 <p class="req"><b>Đầu ra:</b> <code>event_id, user_id, event_type, event_time, page</code>; sắp xếp <code>event_id</code> tăng dần.</p>`,
       hint: 'Đây là pattern kinh điển của DE: <code>ROW_NUMBER() OVER (PARTITION BY user_id, event_type, event_time ORDER BY event_id ASC)</code> rồi lọc <code>rn = 1</code>.',
       solution: `WITH dedup AS (
@@ -1134,6 +1173,7 @@ ORDER BY event_id ASC;`
       topics: ['gaps and islands', 'ROW_NUMBER', 'CTE'],
       ordered: true,
       description: `<p>Cho user có <code>user_id = 101</code>, hãy tìm các <b>chuỗi ngày đăng nhập liên tiếp</b> (<code>event_type = 'login'</code>), tính cả chuỗi dài 1 ngày. Chú ý: bảng có bản ghi login trùng cùng ngày.</p>
+<p class="note"><b>Bảng dùng:</b> <code>user_events</code></p>
 <p class="req"><b>Đầu ra:</b> <code>island_start, island_end, streak_length</code> (ngày dạng 'YYYY-MM-DD'); sắp xếp <code>island_start</code> tăng dần.</p>`,
       hint: 'Kỹ thuật gaps & islands: (1) lấy các ngày login khác nhau bằng <code>SELECT DISTINCT date(event_time)</code>; (2) gán <code>ROW_NUMBER()</code> theo ngày; (3) trừ <code>julianday(ngày)</code> cho số thứ hạng — các ngày liên tiếp sẽ ra cùng một giá trị "nhóm"; (4) <code>GROUP BY</code> nhóm đó, lấy <code>MIN</code>/<code>MAX</code>/<code>COUNT</code>.',
       solution: `WITH login_days AS (
@@ -1161,6 +1201,7 @@ ORDER BY island_start ASC;`
       topics: ['recursive CTE', 'hierarchy'],
       ordered: true,
       description: `<p>Dùng <b>Recursive CTE</b> liệt kê toàn bộ nhân viên thuộc cấp dưới của <b>Lan (<code>employee_id = 2</code>)</b> ở mọi cấp, kể cả cấp dưới gián tiếp. Mức 1 = báo cáo trực tiếp cho Lan (<code>manager_id = 2</code>), mức 2 = báo cáo cho người ở mức 1, ...</p>
+<p class="note"><b>Bảng dùng:</b> <code>employees</code></p>
 <p class="req"><b>Đầu ra:</b> <code>employee_id, full_name, department, level</code> — <code>full_name</code> = <code>first_name || ' ' || last_name</code>; <b>không</b> bao gồm bản thân Lan; sắp xếp <code>level</code> tăng dần, rồi <code>employee_id</code> tăng dần.</p>`,
       hint: 'Cấu trúc: <code>WITH RECURSIVE org AS (anchor UNION ALL recursive member)</code>. Anchor: <code>WHERE manager_id = 2</code>, <code>1 AS level</code>. Recursive: join <code>employees e ON e.manager_id = org.employee_id</code>, <code>org.level + 1</code>.',
       solution: `WITH RECURSIVE org AS (
@@ -1197,6 +1238,28 @@ ORDER BY level ASC, employee_id ASC;`
       title: 'Nền tảng truy vấn: SELECT, WHERE, GROUP BY & thứ tự thực thi',
       summary: 'Nắm chắc các mệnh đề đầu tiên và cách SQL "đọc" câu lệnh — nền tảng cho mọi truy vấn phân tích phía sau.',
       sections: [
+        {
+          id: 'l1-basics',
+          title: 'Bắt đầu: bảng, cột, dòng & cách đọc Lược đồ',
+          blocks: [
+            { t: 'p', h: 'Dữ liệu trong lab này nằm trong một <b>cơ sở dữ liệu</b> (database) gồm nhiều <b>bảng</b> (table). Mỗi bảng giống một trang tính: có các <b>cột</b> (column) là tên thông tin, và các <b>dòng</b> (row) là từng bản ghi cụ thể. Ví dụ bảng <code>customers</code> có cột <code>first_name</code>, <code>country</code>, <code>signup_date</code>…; mỗi dòng là một khách hàng.' },
+            { t: 'p', h: 'Trước khi viết bất kỳ truy vấn nào, hãy mở tab <b>Lược đồ</b> ở sidebar: bấm vào tên bảng để xem bảng có những cột nào và 5 dòng dữ liệu mẫu. Đây là bước "đọc đề" của người làm dữ liệu — biết tên bảng và tên cột rồi mới viết được SQL.' },
+            { t: 'p', h: 'Mỗi bảng có một <b>khóa chính</b> (primary key) — cột định danh duy nhất từng dòng, không bao giờ trùng: <code>customers.customer_id</code>, <code>orders.order_id</code>, <code>products.product_id</code>. Một bảng trỏ sang bảng khác bằng <b>khóa ngoại</b> (foreign key) — cột mang giá trị của khóa chính bảng kia: <code>orders.customer_id</code> trỏ tới <code>customers.customer_id</code>, <code>order_items.order_id</code> trỏ tới <code>orders.order_id</code>.' },
+            { t: 'p', h: 'Chính cặp khóa này quyết định cách nối bảng: điều kiện <code>ON a.khóa_ngoại = b.khóa_chính</code>. Đọc tab <b>Lược đồ</b>, dòng mô tả có ghi <code>FK →</code> là khóa ngoại và trỏ về đâu — đó chính là đường nối bạn cần viết.' },
+            { t: 'p', h: 'Mỗi cột có một <b>kiểu dữ liệu</b>, quyết định cách viết giá trị trong câu lệnh:' },
+            { t: 'list', items: [
+              '<code>INTEGER</code> — số nguyên, viết trần: <code>12</code>. Cột <code>is_active</code> dùng 1 = đang hoạt động, 0 = đã ngừng.',
+              '<code>REAL</code> — số thực: <code>129.99</code>. Trong SQLite chia hai số nguyên vẫn ra số nguyên, nên muốn chia lấy phần lẻ phải viết <code>/ 100.0</code>.',
+              '<code>TEXT</code> — chuỗi, luôn đặt trong <b>nháy đơn</b>: <code>\'Electronics\'</code>. Dùng nháy kép sẽ bị hiểu là tên cột và báo lỗi.',
+              '<code>NULL</code> — "không biết giá trị", khác hoàn toàn số 0 và chuỗi rỗng; kiểm tra bằng <code>IS NULL</code>, không dùng <code>= NULL</code>.'
+            ] },
+            { t: 'p', h: 'Tên bảng và tên cột trong lab đều là tiếng Anh, viết thường, nối bằng dấu gạch dưới: <code>customers</code>, <code>order_items</code>, <code>signup_date</code>. Câu lệnh SQL không phân biệt hoa thường ở từ khóa (<code>select</code> và <code>SELECT</code> như nhau), nhưng quy ước là viết từ khóa bằng chữ HOA cho dễ đọc.' },
+            { t: 'code', sql: "SELECT * FROM customers LIMIT 5;" },
+            { t: 'p', h: 'Câu lệnh trên đọc là: "lấy mọi cột (<code>*</code>) từ bảng <code>customers</code>, chỉ 5 dòng đầu". Đây là truy vấn đầu tiên nên chạy — dùng <code>SELECT *</code> để xem dữ liệu trông thế nào. Khi đã biết mình cần cột gì thì mới liệt kê tường minh (bài sau sẽ nói vì sao).' },
+            { t: 'tip', h: 'Câu lệnh kết thúc bằng dấu chấm phẩy <code>;</code>. Trong lab này bấm <b>Chạy</b> (hoặc <code>⌘/Ctrl + Enter</code>) là chạy được — nếu quên <code>;</code> thì SQLite vẫn nhận, nhưng hãy tập thói quen viết, vì công cụ thật (psql, DataGrip…) bắt buộc có.' },
+            { t: 'warn', h: 'Ba lỗi hay gặp nhất khi mới bắt đầu: (1) gõ sai tên bảng hoặc tên cột — SQL không tự sửa, hãy copy đúng từ tab Lược đồ; (2) dùng nháy kép cho chuỗi: <code>"Electronics"</code> thay vì <code>\'Electronics\'</code>; (3) quên <code>FROM</code> — SQL luôn cần biết lấy dữ liệu từ bảng nào.' }
+          ]
+        },
         {
           id: 'l1-select',
           title: 'SELECT, WHERE, ORDER BY & LIMIT',
@@ -1250,6 +1313,42 @@ ORDER BY level ASC, employee_id ASC;`
             ] },
             { t: 'code', sql: "SELECT country, COUNT(*) AS customers\nFROM customers\nWHERE is_active = 1        -- lọc dòng trước khi gom nhóm\nGROUP BY country\nHAVING COUNT(*) >= 2       -- lọc nhóm sau khi đếm\nORDER BY customers DESC    -- alias dùng được ở đây\nLIMIT 3;" }
           ]
+        },
+        {
+          id: 'l1-skeleton',
+          title: 'Khung mẫu một câu SELECT & cách viết comment',
+          blocks: [
+            { t: 'p', h: 'Mọi truy vấn phân tích đều lắp từ một khung cố định. Thứ tự <b>viết ra</b> khác thứ tự <b>thực thi</b> (mục trước đã nói về thứ tự chạy) — dưới đây là thứ tự bạn gõ:' },
+            { t: 'code', sql: "-- khung mẫu: dòng nào không cần thì bỏ hẳn cả dòng\nSELECT   c.country,                    -- 1. cột muốn lấy (kèm alias)\n         COUNT(*) AS customer_count\nFROM     customers c                   -- 2. bảng nguồn + alias ngắn\nJOIN     orders o ON o.customer_id = c.customer_id   -- 3. nối thêm bảng nếu cần\nWHERE    c.is_active = 1                -- 4. lọc DÒNG (chạy trước khi gom nhóm)\nGROUP BY c.country                      -- 5. gom nhóm (nếu có hàm tổng hợp)\nHAVING   COUNT(*) >= 2                  -- 6. lọc NHÓM (dùng hàm tổng hợp)\nORDER BY customer_count DESC, c.country -- 7. sắp xếp + tie-breaker\nLIMIT    10;                            -- 8. cắt số dòng (luôn đi với ORDER BY)" },
+            { t: 'p', h: '<code>-- </code> hai dấu gạch nối bắt đầu một <b>comment</b>: phần còn lại của dòng đó bị SQL bỏ qua hoàn toàn, chỉ để người đọc hiểu. Dùng để ghi <i>vì sao</i> lọc điều kiện này, hoặc tạm tắt một dòng khi đang dò lỗi. Có thể comment cả khối bằng <code>/* ... */</code>.' },
+            { t: 'code', sql: "-- Câu này chỉ lấy đơn hoàn tất vì doanh thu chỉ tính khi đã giao xong\nSELECT o.order_id, o.order_date\nFROM orders o\nWHERE o.status = 'completed'\n-- AND o.order_date >= '2024-01-01'   -- tạm tắt để xem dữ liệu mọi năm\nORDER BY o.order_date DESC, o.order_id;" },
+            { t: 'tip', h: 'Thứ tự viết này là lý do bạn phải quen thuộc nó: <b>FROM trước SELECT</b>. Nghĩa là hãy bắt đầu bằng câu hỏi "dữ liệu nằm ở bảng nào" rồi mới tới "tôi cần cột nào" — đúng ngược với cảm giác tự nhiên khi mới học.' },
+            { t: 'warn', h: 'Sai thứ tự là lỗi cú pháp. <code>WHERE</code> phải đứng sau <code>FROM</code>/<code>JOIN</code> và trước <code>GROUP BY</code>; <code>ORDER BY</code> luôn gần cuối; <code>LIMIT</code> là mệnh đề cuối cùng. SQLite báo <code>near "WHERE": syntax error</code> khi bạn đặt sai chỗ — xem mục "Đọc lỗi và tự sửa truy vấn" ngay sau đây.' }
+          ]
+        },
+        {
+          id: 'l1-debug',
+          title: 'Đọc lỗi và tự sửa truy vấn',
+          blocks: [
+            { t: 'p', h: 'Người mới hay bỏ cuộc ngay ở bước đầu tiên: gặp chữ đỏ là hoảng. Thực ra SQLite chỉ báo <b>một câu lỗi ngắn</b> và gần như luôn nói đúng nó không hiểu chỗ nào. Đọc kỹ phần sau dấu hai chấm là ra manh mối.' },
+            { t: 'p', h: 'Bốn lỗi chiếm phần lớn trường hợp khi mới học:' },
+            { t: 'list', items: [
+              '<code>no such table: customer</code> — gõ sai <b>tên bảng</b> (thiếu <code>s</code>). Mở tab Lược đồ, copy đúng tên. Tên đúng là <code>customers</code>.',
+              '<code>no such column: cutomer_id</code> — gõ sai <b>tên cột</b>, hoặc dùng cột không có trong bảng đang chọn. Câu lỗi chỉ đúng tên bạn gõ sai, nên so lại với Lược đồ.',
+              '<code>near "FROM": syntax error</code> — đặt sai <b>thứ tự mệnh đề</b> hoặc quên dấu phẩy giữa hai cột. Lỗi "<code>near</code> X" nghĩa là ngay <i>trước</i> X có gì đó sai.',
+              '<code>misuse of aggregate function COUNT()</code> — dùng hàm tổng hợp ở <code>WHERE</code>. Điều kiện trên <code>COUNT</code>/<code>SUM</code> phải nằm ở <code>HAVING</code>.'
+            ] },
+            { t: 'p', h: 'Quy trình 3 bước khi truy vấn sai mà không rõ vì sao:' },
+            { t: 'list', items: [
+              '<b>Khoanh vùng:</b> xoá dần các mệnh đề từ dưới lên (<code>ORDER BY</code>, <code>HAVING</code>, <code>GROUP BY</code>) rồi chạy lại. Lỗi biến mất ở đâu thì thủ phạm ở đó.',
+              '<b>Tách nhỏ:</b> chạy riêng phần <code>FROM ... JOIN ...</code> với <code>SELECT *</code> để xem dữ liệu thô trông thế nào trước khi gom nhóm. Rất nhiều lỗi "sai số" thực ra là sai ở bước nối bảng.',
+              '<b>Kiểm tra số dòng:</b> bọc truy vấn vào <code>SELECT COUNT(*) FROM ( ... )</code> để biết mình có bị nhân dòng (fan-out) hay không.'
+            ] },
+            { t: 'code', sql: "/* Khoanh vùng: bỏ dần mệnh đề để tìm chỗ gây lỗi */\n\n-- Bước 1: chỉ FROM + JOIN, xem dữ liệu thô\nSELECT *\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nLIMIT 5;" },
+            { t: 'code', sql: "/* Bước 2: đếm số dòng để phát hiện fan-out */\nSELECT COUNT(*) AS so_dong\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id;" },
+            { t: 'tip', h: 'Kết quả <b>không lỗi nhưng sai</b> (chạy được mà số liệu không khớp) khó hơn lỗi cú pháp. Khi đó dùng chính công cụ của lab: bảng <b>Kết quả mong đợi</b> để đối chiếu số dòng, và phần <b>Gợi ý chỗ lệch</b> sau khi chạy — nó chỉ ra dòng thiếu/dòng thừa/giá trị lệch cụ thể.' },
+            { t: 'warn', h: 'Đừng sửa nhiều thứ một lúc. Mỗi lần chạy chỉ đổi <b>một</b> chỗ rồi xem kết quả — nếu đổi 3 chỗ cùng lúc mà vẫn sai thì bạn không biết chỗ nào gây ra. Đây là thói quen tách biệt người mới với người làm nghề.' }
+          ]
         }
       ]
     },
@@ -1265,8 +1364,12 @@ ORDER BY level ASC, employee_id ASC;`
           title: 'INNER JOIN vs LEFT JOIN',
           blocks: [
             { t: 'p', h: '<code>INNER JOIN</code> chỉ giữ các dòng khớp ở <b>cả hai</b> bảng. <code>LEFT JOIN</code> giữ toàn bộ dòng bảng trái; chỗ không khớp sẽ được điền <code>NULL</code> từ bảng phải. Luôn viết điều kiện nối ở <code>ON</code> và đặt alias ngắn để truy vấn dễ đọc.' },
+            { t: 'code', sql: "-- INNER JOIN: chỉ giữ khách CÓ đơn (đơn không có khách cũng bị loại)\nSELECT c.customer_id, c.first_name, c.last_name, o.order_id, o.order_date\nFROM customers c\nINNER JOIN orders o ON o.customer_id = c.customer_id\nORDER BY c.customer_id, o.order_id\nLIMIT 10;" },
+            { t: 'p', h: 'Viết <code>JOIN</code> trơn cũng chính là <code>INNER JOIN</code> — SQL hiểu hai cách như nhau. Nhưng khi trong cùng một truy vấn có cả hai loại, viết rõ <code>INNER JOIN</code> / <code>LEFT JOIN</code> giúp người đọc biết ngay bảng nào có thể mất dòng.' },
             { t: 'code', sql: "SELECT c.customer_id, c.first_name, c.last_name, COUNT(o.order_id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id, c.first_name, c.last_name\nORDER BY order_count DESC, c.customer_id;" },
             { t: 'p', h: 'Vì khách không có đơn vẫn được giữ lại, phải đếm <code>COUNT(o.order_id)</code> (bỏ NULL) — viết <code>COUNT(*)</code> sẽ tính khách chưa mua thành 1 đơn. Lưu ý: đơn có <code>customer_id NULL</code> (khách vãng lai) sẽ biến mất khi INNER JOIN với <code>customers</code> — muốn giữ thì LEFT JOIN ngược từ bảng <code>orders</code>.' },
+            { t: 'p', h: 'Ghép tên khách từ hai cột bằng toán tử nối chuỗi <code>||</code>: <code>first_name || \' \' || last_name</code> ra <code>\'An Nguyen\'</code>. Trong SQLite đây là phép nối chuỗi chuẩn (không phải <code>+</code>), và <code>NULL || \'x\'</code> vẫn ra <code>NULL</code> — cần <code>COALESCE(first_name, \'\')</code> nếu cột có thể NULL.' },
+            { t: 'code', sql: "SELECT o.order_id, o.order_date,\n       c.first_name || ' ' || c.last_name AS customer_name,\n       o.status\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nORDER BY o.order_date DESC, o.order_id DESC\nLIMIT 10;" },
             { t: 'warn', h: 'Đừng nối bảng bằng kiểu cũ <code>FROM a, b WHERE a.id = b.id</code>: quên điều kiện sẽ thành CROSS JOIN (tích Descartes) làm số dòng nhân lên hàng nghìn lần. Luôn dùng cú pháp <code>JOIN ... ON</code>.' }
           ]
         },
@@ -1287,6 +1390,7 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'p', h: 'Dữ liệu bán hàng thường đi theo chuỗi <code>orders → order_items → products</code>. Doanh thu một dòng hàng = <code>quantity × unit_price × (1 − discount / 100)</code>. Trong SQLite (và nhiều hệ quản trị), chia hai số nguyên ra số nguyên (cắt phần lẻ) — nên phải chia <code>100.0</code> hoặc nhân <code>1.0</code> để có số thực.' },
             { t: 'code', sql: "SELECT p.category,\n       ROUND(SUM(oi.quantity * oi.unit_price * (1 - oi.discount / 100.0)), 2) AS total_revenue\nFROM order_items oi\nJOIN orders o   ON o.order_id = oi.order_id\nJOIN products p ON p.product_id = oi.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY total_revenue DESC, p.category;" },
             { t: 'p', h: 'Lọc điều kiện trạng thái trong <code>WHERE</code> <b>trước khi</b> <code>SUM</code> để chỉ cộng đơn hoàn tất. Giá phải lấy từ <code>order_items.unit_price</code> (giá tại thời điểm bán), không phải <code>products.unit_price</code> (giá hiện tại).' },
+            { t: 'p', h: 'Nhìn kỹ thứ tự: <code>WHERE o.status = \'completed\'</code> chạy <b>trước</b> <code>GROUP BY</code>, nên dòng của đơn <code>pending</code>/<code>cancelled</code> bị loại hẳn trước khi cộng — <code>SUM</code> không bao giờ nhìn thấy chúng. Nếu chuyển điều kiện đó xuống <code>HAVING SUM(...) ...</code> thì đã quá muộn: nhóm được gom trên toàn bộ đơn rồi mới bị lọc, và điều kiện <code>SUM</code> áp lên cả danh mục chứ không phải từng dòng.' },
             { t: 'warn', h: 'Lỗi kinh điển <b>fan-out</b>: JOIN thêm bảng ở quan hệ 1-n (ví dụ <code>payments</code> — một đơn trả nhiều lần) làm mỗi dòng hàng bị lặp theo số lần thanh toán, doanh thu bị nhân lên. Cách chống: tổng hợp từng bảng về mức 1 dòng/khóa trong CTE rồi mới JOIN, hoặc kiểm tra số dòng sau mỗi lần JOIN.' }
           ]
         },
@@ -1356,6 +1460,10 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'p', h: 'Các phép tập hợp xếp chồng hai kết quả có <b>cùng số cột</b> (thứ tự cột phải khớp): <code>UNION</code> hợp và khử trùng (<code>UNION ALL</code> giữ cả trùng), <code>INTERSECT</code> lấy phần chung, <code>EXCEPT</code> lấy phần có ở truy vấn trên mà không có ở truy vấn dưới.' },
             { t: 'code', sql: "SELECT c.customer_id AS customer_id, c.first_name, c.last_name\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = 'completed'\n  AND o.order_date >= '2024-01-01' AND o.order_date < '2024-04-01'\nINTERSECT\nSELECT c.customer_id, c.first_name, c.last_name\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = 'completed'\n  AND o.order_date >= '2024-04-01' AND o.order_date < '2024-07-01'\nORDER BY customer_id;" },
             { t: 'p', h: '<code>ORDER BY</code> đặt một lần ở cuối, áp dụng cho toàn bộ kết quả ghép — và phải dùng tên cột <b>không có tiền tố bảng</b> (đặt alias ở truy vấn đầu, ví dụ <code>AS customer_id</code>, vì SQLite không nhận <code>c.customer_id</code> trong ORDER BY của câu ghép).' },
+            { t: 'p', h: '<code>EXCEPT</code> trả về phần <b>chỉ có ở truy vấn trên</b>. Đọc thành lời: "khách mua Q1 trừ đi khách mua Q2" = khách mua Q1 mà không mua Q2 — đúng bài toán khách rời bỏ, sản phẩm chưa từng bán.' },
+            { t: 'code', sql: "SELECT c.customer_id AS customer_id, c.first_name, c.last_name\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = 'completed'\n  AND o.order_date >= '2024-01-01' AND o.order_date < '2024-04-01'\nEXCEPT\nSELECT c.customer_id, c.first_name, c.last_name\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nWHERE o.status = 'completed'\n  AND o.order_date >= '2024-04-01' AND o.order_date < '2024-07-01'\nORDER BY customer_id;" },
+            { t: 'p', h: '<code>UNION ALL</code> xếp hai kết quả <b>nối tiếp</b> mà không khử trùng — đây là dạng bạn dùng nhiều nhất khi dựng bảng tổng hợp từ nhiều nguồn, vì <code>UNION</code> (khử trùng) phải sắp xếp toàn bộ kết quả nên chậm hơn hẳn. Chỉ cần khử trùng khi thực sự có thể có dòng lặp.' },
+            { t: 'code', sql: "SELECT 'completed' AS status, COUNT(*) AS order_count FROM orders WHERE status = 'completed'\nUNION ALL\nSELECT 'cancelled', COUNT(*) FROM orders WHERE status = 'cancelled'\nUNION ALL\nSELECT 'pending', COUNT(*) FROM orders WHERE status = 'pending'\nORDER BY order_count DESC, status;" },
             { t: 'warn', h: '<code>INTERSECT/EXCEPT</code> so khớp trọn cả dòng (mọi cột). Nếu SELECT kèm cột dễ khác nhau (tên, địa chỉ…) kết quả có thể rỗng ngoài ý muốn — hãy chỉ chọn cột khóa định danh như <code>customer_id</code>.' }
           ]
         },
@@ -1467,6 +1575,51 @@ ORDER BY level ASC, employee_id ASC;`
             { t: 'p', h: 'Anchor không được chứa <code>UNION</code>, và recursive member chỉ được tham chiếu bảng CTE đúng một lần (không dùng ở mệnh đề phụ). Kết quả có thêm cột <code>level</code> để biết độ sâu từng cấp.' },
             { t: 'warn', h: 'Nếu dữ liệu có vòng lặp (A quản lý B và B quản lý A), truy vấn đệ quy sẽ chạy vô hạn. Trong hệ thống thật hãy thêm điều kiện chặn <code>AND org.level &lt; 10</code> hoặc cột path để phát hiện chu trình.' }
           ]
+        },
+        {
+          id: 'l4-cheatsheet',
+          title: 'Cheatsheet: bảng tra cứu nhanh',
+          blocks: [
+            { t: 'p', h: 'Trang gom lại những gì đã học, để mở ra khi làm việc thật thay vì đọc lại từ đầu. Mỗi dòng là một pattern hoàn chỉnh — copy rồi thay tên bảng/cột.' },
+            { t: 'h', h: 'Nền tảng' },
+            { t: 'list', items: [
+              'Lọc dòng: <code>WHERE col = \'x\' AND col2 &gt;= 5</code> · khoảng nửa mở cho ngày: <code>&gt;= \'2024-01-01\' AND &lt; \'2025-01-01\'</code>',
+              'Xử lý NULL: <code>IS NULL</code> / <code>IS NOT NULL</code> · thay giá trị: <code>COALESCE(col, 0)</code>',
+              'Đếm: <code>COUNT(*)</code> đếm dòng · <code>COUNT(col)</code> bỏ NULL · <code>COUNT(DISTINCT col)</code> đếm giá trị khác nhau',
+              'Thứ tự viết: <code>SELECT → FROM → JOIN → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT</code>; thực thi: <code>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</code>'
+            ] },
+            { t: 'h', h: 'Nối bảng' },
+            { t: 'list', items: [
+              '<code>INNER JOIN b ON b.fk = a.pk</code> — chỉ giữ dòng khớp · <code>LEFT JOIN</code> — giữ hết bảng trái, điền NULL bên phải',
+              'Anti-join (chưa từng): <code>LEFT JOIN ... WHERE b.pk IS NULL</code> · semi-join (từng có): <code>WHERE EXISTS (SELECT 1 FROM ...)</code>',
+              'Fan-out: JOIN bảng 1-n (vd <code>payments</code>) làm nhân dòng → tổng hợp về 1 dòng/khóa trong CTE trước khi JOIN',
+              'Tránh <code>NOT IN (subquery)</code> khi cột có thể NULL — dùng <code>NOT EXISTS</code>'
+            ] },
+            { t: 'h', h: 'Tổng hợp & pivot' },
+            { t: 'list', items: [
+              'Gom nhóm: <code>GROUP BY col</code> · lọc nhóm: <code>HAVING COUNT(*) &gt;= 3</code>',
+              'Pivot (mỗi trạng thái một cột): <code>SUM(CASE WHEN status = \'completed\' THEN 1 ELSE 0 END)</code>',
+              'Tỷ lệ %: <code>ROUND(SUM(CASE WHEN ok THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2)</code>',
+              'Theo tháng/năm: <code>strftime(\'%Y-%m\', date_col)</code>'
+            ] },
+            { t: 'h', h: 'Window functions' },
+            { t: 'list', items: [
+              'Xếp hạng: <code>ROW_NUMBER()</code> (không trùng) · <code>RANK()</code> (đồng hạng, có lỗ) · <code>DENSE_RANK()</code> (đồng hạng, không lỗ)',
+              'Top-N mỗi nhóm: <code>ROW_NUMBER() OVER (PARTITION BY grp ORDER BY val DESC)</code> trong CTE rồi lọc <code>WHERE rn &lt;= N</code>',
+              'So với dòng trước/sau: <code>LAG(val, 1) OVER (PARTITION BY grp ORDER BY d)</code> · <code>LEAD(...)</code>',
+              'Lũy kế: <code>SUM(val) OVER (ORDER BY d ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>',
+              'Trung bình động: <code>AVG(val) OVER (ORDER BY d ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)</code>',
+              'Dedup: <code>ROW_NUMBER() OVER (PARTITION BY khóa ORDER BY thời_gian DESC)</code> rồi lọc <code>rn = 1</code>'
+            ] },
+            { t: 'h', h: 'Pattern tổng hợp' },
+            { t: 'list', items: [
+              'Gaps & islands (chuỗi ngày liền): <code>julianday(ngày) − ROW_NUMBER()</code> không đổi → <code>GROUP BY</code> nhóm đó, lấy <code>MIN</code>/<code>MAX</code>/<code>COUNT</code>',
+              'Cây phân cấp: <code>WITH RECURSIVE</code> + anchor <code>UNION ALL</code> recursive member join lại chính CTE',
+              'Chênh lệch ngày: <code>CAST(julianday(a) - julianday(b) AS INTEGER)</code>',
+              'Thứ tự ổn định: luôn có tie-breaker — <code>ORDER BY score DESC, id ASC</code>'
+            ] },
+            { t: 'tip', h: 'Khi gặp bài toán mới: (1) xác định dữ liệu ở bảng nào, (2) cần gom nhóm theo gì, (3) có cần so sánh trong nhóm không (→ window function), (4) viết từ <code>FROM</code> lên. Đa số câu hỏi phỏng vấn SQL đều rơi vào một trong các pattern trên.' }
+          ]
         }
       ]
     }
@@ -1474,21 +1627,21 @@ ORDER BY level ASC, employee_id ASC;`
 
   /* Bài giảng nên đọc lại cho từng bài tập (danh sách section id) */
   const READING = {
-    'l1-1': ['l1-select'],
-    'l1-2': ['l1-select'],
-    'l1-3': ['l1-date'],
-    'l1-4': ['l1-select'],
-    'l1-5': ['l1-group'],
-    'l1-6': ['l1-null'],
-    'l1-7': ['l1-group'],
-    'l1-8': ['l1-group', 'l1-exec'],
-    'l1-9': ['l1-date', 'l1-select'],
+    'l1-1': ['l1-basics', 'l1-select', 'l1-skeleton', 'l1-debug'],
+    'l1-2': ['l1-basics', 'l1-select', 'l1-skeleton', 'l1-debug'],
+    'l1-3': ['l1-basics', 'l1-date', 'l1-skeleton', 'l1-debug'],
+    'l1-4': ['l1-basics', 'l1-select', 'l1-skeleton', 'l1-debug'],
+    'l1-5': ['l1-basics', 'l1-group', 'l1-skeleton', 'l1-debug'],
+    'l1-6': ['l1-basics', 'l1-null', 'l1-skeleton', 'l1-debug'],
+    'l1-7': ['l1-basics', 'l1-group', 'l1-skeleton', 'l1-debug'],
+    'l1-8': ['l1-basics', 'l1-group', 'l1-exec', 'l1-skeleton', 'l1-debug'],
+    'l1-9': ['l1-basics', 'l1-date', 'l1-select', 'l1-skeleton', 'l1-debug'],
 
     'l2-1': ['l2-join'],
     'l2-2': ['l2-join'],
     'l2-3': ['l2-multijoin'],
     'l2-4': ['l2-multijoin', 'l1-group'],
-    'l2-5': ['l2-multijoin'],
+    'l2-5': ['l2-multijoin', 'l2-having'],
     'l2-6': ['l2-antijoin'],
     'l2-7': ['l2-having'],
     'l2-8': ['l2-agg'],
@@ -1516,8 +1669,8 @@ ORDER BY level ASC, employee_id ASC;`
     'l4-7': ['l4-rank', 'l4-dates'],
     'l4-8': ['l4-lag', 'l4-dates'],
     'l4-9': ['l4-dedup'],
-    'l4-10': ['l4-islands'],
-    'l4-11': ['l4-recursive']
+    'l4-10': ['l4-islands', 'l4-cheatsheet'],
+    'l4-11': ['l4-recursive', 'l4-cheatsheet']
   };
 
   /* Vài query mẫu cho tab Sandbox */

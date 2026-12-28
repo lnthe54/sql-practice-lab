@@ -1,0 +1,28 @@
+{
+  "name": "sql-practice-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Trang web tĩnh luyện SQL cho Data Engineer — 41 bài tập, chạy SQLite (sql.js) ngay trong trình duyệt",
+  "license": "MIT",
+  "author": "lnthe",
+  "homepage": "https://lnthe54.github.io/sql-practice-lab/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lnthe54/sql-practice-lab.git"
+  },
+  "keywords": [
+    "sql",
+    "sqlite",
+    "sql.js",
+    "practice",
+    "data-engineering"
+  ],
+  "scripts": {
+    "test": "node test/verify.js && node test/e2e.js",
+    "verify": "node test/verify.js",
+    "e2e": "node test/e2e.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

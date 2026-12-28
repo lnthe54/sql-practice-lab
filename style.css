@@ -295,6 +295,85 @@ pre code { background: none; color: inherit; padding: 0; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------------- Welcome / hướng dẫn ---------------- */
+.welcome-hero {
+  background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  margin-bottom: 18px;
+}
+.welcome-hero h2 { font-size: 21px; margin: 0 0 8px; letter-spacing: -.02em; }
+.welcome-hero p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; max-width: 62em; }
+
+.welcome-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.welcome-step {
+  display: flex;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.step-num {
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+.step-body { min-width: 0; }
+.step-body h3 { margin: 2px 0 6px; font-size: 15px; letter-spacing: -.01em; }
+.step-body p { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+.step-body code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.btn-inline {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.btn-inline:hover { color: var(--primary); border-color: #c7d2fe; background: var(--primary-soft); }
+
+.welcome-note {
+  margin-top: 16px;
+  background: var(--warn-soft);
+  border-left: 3px solid #f59e0b;
+  border-radius: 0 8px 8px 0;
+  padding: 11px 14px;
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.6;
+}
+.welcome-note code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: rgba(180, 83, 9, .1);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
 /* Exercise header */
 .ex-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .ex-badges { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -550,6 +629,7 @@ pre code { background: none; color: inherit; padding: 0; }
   padding: 7px 10px;
 }
 .btn-ghost:hover { color: var(--bad); border-color: #fecaca; background: var(--bad-soft); }
+.btn-ghost-neutral:hover { color: var(--primary); border-color: #c7d2fe; background: var(--primary-soft); }
 
 .btn-icon {
   width: 36px;

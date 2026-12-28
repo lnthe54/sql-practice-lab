@@ -54,12 +54,52 @@
     </div>
 
     <div class="sidebar-footer">
+      <button id="welcomeBtn" class="btn-ghost btn-ghost-neutral">Xem lại hướng dẫn bắt đầu</button>
       <button id="resetProgressBtn" class="btn-ghost">Xoá tiến độ đã làm</button>
     </div>
   </aside>
 
   <main class="main">
     <div id="loading" class="loading">Đang khởi tạo cơ sở dữ liệu…</div>
+
+    <!-- ===== Welcome / hướng dẫn bắt đầu ===== -->
+    <section id="welcomeView" class="view hidden">
+      <div class="welcome-hero">
+        <h2>Bắt đầu từ đâu?</h2>
+        <p>Lab này dạy SQL từ con số 0: đọc lý thuyết ngắn, xem dữ liệu thật, rồi tự viết truy vấn và được chấm ngay. Làm đúng 3 bước dưới đây là bạn tự đi được hết 41 bài.</p>
+      </div>
+
+      <ol class="welcome-steps">
+        <li class="welcome-step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h3>Đọc mục nhập môn</h3>
+            <p>Mở tab <b>Bài giảng</b>, đọc mục đầu tiên <b>“Bắt đầu: bảng, cột, dòng &amp; cách đọc Lược đồ”</b>. Mục này giải thích bảng/cột/dòng là gì và cách đọc dữ liệu — chưa cần biết gì về SQL.</p>
+            <button type="button" class="btn-inline" id="gotoBasicsBtn">Đọc mục nhập môn →</button>
+          </div>
+        </li>
+        <li class="welcome-step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h3>Xem dữ liệu trước khi viết truy vấn</h3>
+            <p>Mở tab <b>Lược đồ</b>: bấm vào từng bảng để xem nó có cột nào và 5 dòng dữ liệu mẫu. Mỗi bài tập cũng ghi sẵn dòng <b>Bảng dùng</b> để bạn biết cần xem bảng nào.</p>
+            <button type="button" class="btn-inline" id="gotoSchemaBtn">Mở Lược đồ →</button>
+          </div>
+        </li>
+        <li class="welcome-step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h3>Làm bài đầu tiên</h3>
+            <p>Quay lại tab <b>Bài tập</b>, mở bài <b>01 · Khách hàng đang hoạt động</b>. Gõ câu lệnh rồi bấm <b>Chạy</b> (<code>⌘/Ctrl + Enter</code>). Sai thì đọc gợi ý chỗ lệch; bí quá thì bấm <b>Gợi ý</b> hoặc <b>Xem lời giải</b> — không sao cả, đọc lời giải cũng là cách học.</p>
+            <button type="button" class="btn-inline" id="gotoFirstExBtn">Làm bài 01 →</button>
+          </div>
+        </li>
+      </ol>
+
+      <div class="welcome-note">
+        <b>Đừng sợ sai.</b> Truy vấn chạy trên một bản sao của dữ liệu, nên dù bạn gõ <code>UPDATE</code> hay <code>DELETE</code> cũng không làm hỏng gì — cứ thử.
+      </div>
+    </section>
 
     <!-- ===== Exercise view ===== -->
     <section id="exerciseView" class="view hidden">
